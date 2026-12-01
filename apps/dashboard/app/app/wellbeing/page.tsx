@@ -7,7 +7,6 @@
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Eye, HeartHandshake, Minus, Mic, Quote, TrendingUp } from "lucide-react";
 import { motion } from "motion/react";
 import { IndexRiver, InsightCards, STATUS_WORD, type Wellbeing } from "@/components/Insight";
-import { MindGymCard } from "@/components/Panels";
 import { MoodPainChart } from "@/components/cards";
 import { AmmaPortrait } from "@/components/AmmaPortrait";
 import { Avatar, Card, CardHeader, Skeleton, cx } from "@/components/ui";
@@ -32,7 +31,7 @@ const TONE: Record<string, { label: string; icon: typeof Eye; chip: string; text
 const toneOf = (kind: string) => (kind === "good" || kind === "connection" ? TONE.good : kind === "watch" ? TONE.act : TONE.watch);
 
 const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
-const PILLS: [string, string][] = [["#today", "Today"], ["#areas", "Six areas"], ["#words", "Her words"], ["#patterns", "Patterns"], ["#month", "30 days"], ["#mind", "Mind gym"]];
+const PILLS: [string, string][] = [["#today", "Today"], ["#areas", "Six areas"], ["#words", "Her words"], ["#patterns", "Patterns"], ["#month", "30 days"]];
 
 /** How she's doing in one area, from its 0–100 score: the card's colour says it before you read a number. */
 const LEVEL = (v: number | null) =>
@@ -169,9 +168,8 @@ export default function WellbeingPage() {
         <InsightCards elderId={elderId} wide />
       </div>
 
-      <div id="mind" className="grid scroll-mt-24 gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-7"><MindGymCard elderId={elderId} name={n} /></div>
-        <Card className="lg:col-span-5">
+      <div id="mood" className="scroll-mt-24">
+        <Card>
           <CardHeader icon={TrendingUp} tone="rose" kicker="14 days" title="Mood & pain" />
           {trend ? <MoodPainChart data={trend} height={220} /> : <Skeleton className="h-[220px]" />}
         </Card>

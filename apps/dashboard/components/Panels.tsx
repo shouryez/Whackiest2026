@@ -1,7 +1,5 @@
 "use client";
-import {
-  BadgeCheck, Brain, CheckCheck, ChevronDown, Clock, Lock, MessageSquareText, Mic2, Pause, Phone, Pill, Play, Plus, Send, ShoppingBasket, Sparkles, Timer, Trash2, Users,
-} from "lucide-react";
+import { BadgeCheck, CheckCheck, ChevronDown, Clock, Lock, MessageSquareText, Mic2, Pause, Phone, Pill, Play, Plus, Send, ShoppingBasket, Sparkles, Timer, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { api, post, type Message, type Profile, type TimelineCall } from "@/lib/api";
 import { MOOD_EMOJI, cap, clock, dayLabel, timeAgo } from "@/lib/format";
@@ -337,51 +335,3 @@ export function MedicinesPanel({ elderId }: { elderId: string }) {
     </Card>
   );
 }
-
-// ---------------------------------------------------------------- mind gym
-
-interface Mind {
-  played: number; overall: number | null; headline: string; note: string;
-  kinds: { game: string; label: string; played: number; recentAvg: number | null; usualAvg: number | null; trend: "steady" | "improving" | "dipping" | "new"; points: { date: string; pct: number; score: number; max: number; detail?: string }[] }[];
-}
-const TREND: Record<string, { word: string; tone: "forest" | "saffron" | "danger" | "neutral" }> = { steady: { word: "steady", tone: "forest" }, improving: { word: "sharper", tone: "forest" }, dipping: { word: "a small dip", tone: "danger" }, new: { word: "learning", tone: "neutral" } };
-
-export function MindGymCard({ elderId, name, compact }: { elderId: string; name: string; compact?: boolean }) {
-  const { data } = useApi<Mind>(`/elders/${elderId}/mind`);
-  if (!data) return <Skeleton className="h-64" />;
-  return (
-    <Card className="h-full">
-      <CardHeader icon={Brain} tone="rose" kicker="Playful games in calls · every third day" title="Mind gym" action={data.overall !== null ? <span className="font-display text-2xl font-semibold tabular">{data.overall}<span className="text-sm text-muted">%</span></span> : undefined} />
-      <p className="text-[14px]">{data.headline}</p>
-      <div className={cx("mt-4 grid gap-3", !compact && "md:grid-cols-2")}>
-        {data.kinds.filter((k) => k.played || !compact).map((k) => (
-          <div key={k.game} className="rounded-2xl bg-ink/[0.03] p-3.5 ring-1 ring-sand">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[13px] font-semibold">{k.label}</p>
-              <Badge tone={TREND[k.trend].tone}>{TREND[k.trend].word}</Badge>
-            </div>
-            <div className="mt-3 flex h-16 items-end gap-1">
-              {k.points.slice(-12).map((p, i) => (
-                <div key={i} className="group relative flex-1">
-                  <div className="rounded-t-[4px] bg-violet transition-all duration-700" style={{ height: `${Math.max(8, p.pct * 0.64)}px`, opacity: 0.45 + (i / 12) * 0.55 }} />
-                  <span className="pointer-events-none absolute -top-7 left-1/2 hidden -translate-x-1/2 rounded-md bg-ink px-1.5 py-0.5 text-[10px] whitespace-nowrap text-cream group-hover:block">{p.score}/{p.max}{p.detail ? ` ${p.detail}` : ""}</span>
-                </div>
-              ))}
-              {!k.points.length && <p className="text-[12px] text-muted">No games yet.</p>}
-            </div>
-            <p className="mt-2 text-[11.5px] text-muted">{k.recentAvg !== null ? `Lately ${k.recentAvg}%` : ""}{k.usualAvg !== null ? ` · her usual ${k.usualAvg}%` : ""}</p>
-          </div>
-        ))}
-      </div>
-      {!compact && (
-        <div className="mt-4 rounded-2xl bg-rose-soft p-4">
-          <p className="k-label text-rose">How it sounds in a call</p>
-          <p className="mt-1.5 font-serif text-[16px] italic">“Chaliye ek chhota sa khel! Teen shabd yaad rakhiye: aam, kursi, neela…”</p>
-          <p className="mt-1 text-[12px] text-muted">…and just before goodbye: “Ab batayiye, woh teen shabd kaun se the?” Cheered whatever {name} remembers.</p>
-        </div>
-      )}
-      <p className="mt-3 text-[11px] text-muted">{data.note}</p>
-    </Card>
-  );
-}
-

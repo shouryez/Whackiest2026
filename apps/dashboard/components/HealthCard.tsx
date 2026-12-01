@@ -1,5 +1,5 @@
 "use client";
-import { Activity, GraduationCap, Pill, Stethoscope } from "lucide-react";
+import { Activity, Pill, Stethoscope } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/live";
@@ -8,10 +8,9 @@ import { Badge, Button, Card, CardHeader, cx } from "./ui";
 interface Health {
   refills: { medId: string; name: string; stock: number; perDay: number; daysLeft: number; runsOut: string }[];
   changes: { metric: string; from: number; to: number; text: string }[];
-  drills: { total: number; passed: number; pct: number | null; recent: { date: string; question: string; passed: boolean }[] };
 }
 
-/** Phase 5: refill countdown, changes worth discussing with a doctor, scam-drill score. */
+/** Phase 5: refill countdown and changes worth discussing with a doctor. */
 export function HealthCard({ elderId }: { elderId: string }) {
   const { data, reload } = useApi<Health>(`/elders/${elderId}/health`);
   const [edit, setEdit] = useState<Record<string, string>>({});
@@ -58,15 +57,6 @@ export function HealthCard({ elderId }: { elderId: string }) {
         </ul>
       )}
 
-      <p className="mt-5 mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted"><GraduationCap className="size-3.5" />Scam safety quiz (weekly)</p>
-      {data.drills.total === 0 ? (
-        <p className="text-sm text-muted">Once a week KaiseHo asks one 30-second safety question, so she recognises scams before they call.</p>
-      ) : (
-        <div className="flex items-center gap-4">
-          <div className="text-center"><p className="font-display text-3xl font-semibold text-forest">{data.drills.pct}%</p><p className="text-xs text-muted">{data.drills.passed}/{data.drills.total} safe answers</p></div>
-          <ul className="flex-1 space-y-1 text-xs">{data.drills.recent.map((d, i) => <li key={i}>{d.passed ? "✅" : "📚"} {d.question}</li>)}</ul>
-        </div>
-      )}
     </Card>
   );
 }

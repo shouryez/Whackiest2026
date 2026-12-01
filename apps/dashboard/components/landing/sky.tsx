@@ -5,10 +5,7 @@
  * them, kites drift, and at night (dark theme) it becomes a dusk sky with lit windows.
  * The barrel turns through every feature; drag it, use the arrows, or click a card.
  */
-import {
-  ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Brain, Camera, FileText, HeartPulse, Languages, Phone,
-  PhoneForwarded, Pill, ReceiptIndianRupee, ShieldCheck, Siren, Sparkles, Store, type LucideIcon,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Camera, FileText, HeartPulse, Languages, Phone, PhoneForwarded, Pill, ReceiptIndianRupee, ShieldCheck, Siren, Sparkles, Store, type LucideIcon } from "lucide-react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -107,8 +104,6 @@ const FEATURES: Feature[] = [
     visual: <div><Label>For Dr. Rao · 2 weeks</Label><div className="mt-2 space-y-1.5">{[92, 70, 84].map((w, k) => <div key={k} className="h-1.5 rounded-full bg-ink/[0.07]"><div className="h-1.5 rounded-full bg-saffron" style={{ width: `${w}%`, opacity: 1 - k * 0.25 }} /></div>)}</div><p className="mt-2 text-[10.5px] font-semibold">BP 132/84 · sugar 116</p></div> },
   { id: "rx", title: "Prescription photo", line: "Snap the prescription; the family confirms each line and her schedule is ready.", icon: Camera, variant: "paper",
     visual: <div><Label>3 medicines found</Label><div className="mt-1.5"><Row l="Amlodipine 5" r="confirm" /><Row l="Metformin 500" r="✓" ok /><Row l="Vitamin D3" r="✓" ok /></div></div> },
-  { id: "mind", title: "Mind gym", line: "Three-word recall and naming games, compared only with her own usual.", icon: Brain, variant: "paper",
-    visual: <div><Label>Today’s words</Label><div className="mt-2 flex flex-wrap gap-1.5">{["mango", "temple", "rain"].map((w) => <span key={w} className="rounded-full border border-sand px-2 py-0.5 font-serif text-[12.5px] italic">{w}</span>)}</div><p className="mt-2.5 text-[11.5px] font-semibold text-good">Recalled 3 of 3</p></div> },
   { id: "hisaab", title: "Household hisaab", line: "The maid’s days, the milkman’s count and the bills, totalled each month and settled in one tap.", icon: ReceiptIndianRupee, variant: "paper",
     visual: <div><Row l="Milk · 28 days" r="₹1,680" /><Row l="Maid · 26 days" r="₹4,000" /><Row l="Settled" r="✓" ok /></div> },
 ];
