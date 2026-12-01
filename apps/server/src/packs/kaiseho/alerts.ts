@@ -34,10 +34,10 @@ function recipients(members: Member[], severity: Severity, type: AlertType, to?:
   if (type === "need" || type === "story" || type === "errand") return members.filter((m) => m.role === "primary" || m.role === "secondary");
   if (type === "mind") return members.filter((m) => m.role === "primary");
   if (type === "vital" && severity === "watch") return members.filter((m) => m.role === "primary");
-  if (severity === "urgent") {
-    return members.filter((m) => m.role === "primary" || (m.role === "secondary" && type === "scam"));
-  }
-  return [];
+  // Urgent (a fall, a scam, a worrying health change): every child, so whoever is free can act.
+  if (severity === "urgent") return members.filter((m) => m.role === "primary" || m.role === "secondary");
+  // Everything else still reaches the primary child on Telegram: no alert is dashboard-only.
+  return members.filter((m) => m.role === "primary");
 }
 
 function chatIdFor(m: Member): string | undefined {

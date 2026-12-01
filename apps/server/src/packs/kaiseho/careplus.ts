@@ -1,4 +1,4 @@
-import type { Call, Elder, Errand, HealthCheck, LabTest } from "@kaiseho/shared";
+import type { Call, Elder, Errand, HealthCheck, LabTest, Turn } from "@kaiseho/shared";
 import { ToolRejected } from "../../control/tiers";
 import { redactPII } from "../../control/redact";
 import { emit } from "../../engine/events";
@@ -129,7 +129,7 @@ const RED_FLAG_WORDS: [RegExp, string][] = [
   [/confus|can't think|bhool gayi|disoriented/i, "sudden confusion"],
   [/worst headache|severe headache|tez sar dard/i, "sudden severe headache"],
   [/one side|ek taraf|numb|sunn/i, "weakness or numbness on one side"],
-  [/fell|fall|gir gayi|gir gaya/i, "a fall"],
+  [/\bfell\b(?! asleep)|\bfallen\b|\bhad a fall\b|\bfalling down\b|\bslipped\b|\bgir (gayi|gaya|gai|padi|pada)\b|ಬಿದ್ದ/i, "a fall"],
   [/vomit.*blood|blood.*(cough|stool|urine)|khoon/i, "bleeding"],
 ];
 
@@ -156,11 +156,39 @@ export async function logSymptomCheck(elder: Elder, input: { symptom: string; on
     return { check, say: `Stay calm and kind. Tell her help is coming: her family is being called right now${stroke ? " (possible stroke signs: every minute matters)" : ""}. Ask her to sit or lie down safely, unlock the door if she can, and not to eat or drink. If she's alone and worse, ask her to call 108. Then call connect_family with emergency=true.` };
   }
   if (outcome === "doctor_soon") {
-    await createAlert({ elder, severity: "watch", type: "health_change", title: `${elder.preferredName} should see a doctor soon`, body: `Sehat check: ${text.slice(0, 140)}. Flags: ${[...flags].join(", ")}.`, data: { checkId: check.checkId },
+    // A fall at her age is always urgent for the family, even when she says she's fine.
+    const fell = flags.has("a fall");
+    await createAlert({ elder, severity: fell ? "urgent" : "watch", type: "health_change", title: fell ? `${elder.preferredName} had a fall` : `${elder.preferredName} should see a doctor soon`, body: `Sehat check: ${text.slice(0, 140)}. Flags: ${[...flags].join(", ")}.`, data: { checkId: check.checkId, callId: input.callId },
+      telegramLines: fell ? [`👉 Please call ${elder.preferredName} now to check she's okay.`] : [],
       buttons: [[{ text: `📞 Book ${elder.clinics?.[0]?.doctor ?? "the doctor"}`, callback_data: `bk:${elder.elderId}` }, { text: `☎️ I'll call ${elder.preferredName}`, callback_data: `called:${elder.elderId}` }]] });
     return { check, say: "Tell her calmly that her family will help her see the doctor soon, and ask if she'd like you to request an appointment (request_appointment after a yes)." };
   }
   return { check, say: outcome === "watch" ? "Note it kindly. Suggest rest and water; say you'll ask again tomorrow and tell the family." : "Glad she feels fine. Continue." };
+}
+
+/**
+ * Post-call safety net: she said something alarming (a fall, chest pain, fainting...) but nothing in the call raised
+ * a health or emergency alert, e.g. she mentioned it in passing and the agent moved on. The family hears anyway.
+ */
+export async function catchMissedDanger(elder: Elder, call: Call, turns: Turn[]): Promise<string[]> {
+  const hits = new Map<string, string>(); // red flag → what she said
+  for (const t of turns.filter((x) => x.role === "elder")) {
+    for (const [re, label] of RED_FLAG_WORDS) if (re.test(t.text) && !hits.has(label)) hits.set(label, t.text);
+  }
+  if (!hits.size) return [];
+  const since = call.startedAt ?? new Date(Date.now() - 2 * 3600_000).toISOString();
+  const raised = (await getRepo().listAlerts(elder.familyId)).some((a) => a.elderId === elder.elderId && a.createdAt >= since && (a.type === "emergency" || a.type === "health_change"));
+  if (raised) return [];
+  const labels = [...hits.keys()];
+  const quote = [...hits.values()][0].slice(0, 160);
+  await createAlert({
+    elder, severity: "urgent", type: "health_change",
+    title: `${elder.preferredName} mentioned ${labels.join(" and ")} on today's call`,
+    body: `She said: "${quote}". No check was done during the call, so please call her to make sure she's okay.`,
+    data: { callId: call.callId, flags: labels, source: "post_call_safety_net" },
+    telegramLines: [`👉 Please call ${elder.preferredName} now to check she's okay.`],
+  });
+  return labels;
 }
 
 // ---------------------------------------------------------------- voice watch

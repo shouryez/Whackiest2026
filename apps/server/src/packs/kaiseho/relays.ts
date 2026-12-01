@@ -27,11 +27,11 @@ export function parseWhen(when: string | undefined, elder: Elder, now = new Date
   let h = Number(m[1]); const min = Number(m[2] ?? 0);
   if (m[3] === "pm" && h < 12) h += 12;
   if (m[3] === "am" && h === 12) h = 0;
+  // "3:15" with no am/pm means 3:15 PM, whatever time she says it (people don't book electricians at 3 AM).
+  if (!m[3] && h >= 1 && h <= 8) h += 12;
   const today = localDate(elder.tz, now);
   const hhmm = (hh: number) => `${String(hh).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
   let at = localToUtc(`${today}T${hhmm(h)}:00`, elder.tz);
-  // "3:15" said in the morning means 3:15 PM (people don't book electricians at 3 AM).
-  if (!m[3] && h >= 1 && h <= 8 && at < now) at = localToUtc(`${today}T${hhmm(h + 12)}:00`, elder.tz);
   if (at < now) at = new Date(now.getTime() + 60_000); // a time that's already gone: send now
   return at;
 }
