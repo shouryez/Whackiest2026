@@ -11,7 +11,7 @@ import { KindIcon, errandWhat } from "@/components/Errands";
 import { DAY_WORD, STATUS_WORD, type Wellbeing } from "@/components/Insight";
 import { NudgeCard, SummaryBlock } from "@/components/cards";
 import { Badge, Button, Card, CardHeader, Empty, HandNote, Segmented, Skeleton, cx } from "@/components/ui";
-import { post, type Overview, type TimelineCall, type TrendPoint } from "@/lib/api";
+import { post, type Overview, type TimelineCall, type TrendPoint, painLabel } from "@/lib/api";
 import { useElder } from "@/lib/elder";
 import { clock, shortDay, timeAgo } from "@/lib/format";
 import { useApi, useLive } from "@/lib/live";
@@ -156,7 +156,7 @@ export default function OverviewPage() {
             chart={<Sparkline data={(trend ?? []).map((t) => t.mood)} domain={[1, 5]} color={C.c1} width={112} />} />],
           ["meds", <Kpi key="d" label="Medicines · this week" icon={Pill} tone="c5" value={stats.due7 ? Math.round((stats.taken7 / stats.due7) * 100) : "—"} unit="%" foot={`${stats.taken7} of ${stats.due7} doses`}
             chart={<div className="w-[104px]"><MiniBars data={(trend ?? []).slice(-7).map((t) => t.taken)} color={C.c5} height={38} /></div>} />],
-          ["pain", <Kpi key="p" label="Knee pain" icon={HeartPulse} tone="c4" value={stats.painNow ?? "—"} unit="/10" delta={stats.painDelta} deltaGood="down" foot="over 14 days"
+          ["pain", <Kpi key="p" label={painLabel(trend ?? [])} icon={HeartPulse} tone="c4" value={stats.painNow ?? "—"} unit="/10" delta={stats.painDelta} deltaGood="down" foot="over 14 days"
             chart={<Sparkline data={(trend ?? []).map((t) => t.pain)} domain={[0, 10]} color={C.c4} width={112} />} />],
           ["family", <Kpi key="f" label="Family calls · this week" icon={Users} tone="c2" value={e.familyCalls.thisWeek} delta={e.familyCalls.thisWeek - e.familyCalls.lastWeek} foot={`last week ${e.familyCalls.lastWeek}`}
             chart={<div className="w-[112px]"><MiniBars data={e.familyCalls.byDay.map((d) => d.count)} labels={e.familyCalls.byDay.map((d) => shortDay(d.date))} color={C.c2} height={28} /></div>} />],
@@ -181,13 +181,13 @@ export default function OverviewPage() {
               <p className="text-[12px] font-medium text-muted">From her daily calls</p>
               <h2 className="text-[16.5px] font-semibold tracking-[-0.015em]">Her last two weeks</h2>
             </div>
-            <Segmented value={tab} onChange={setTab} options={[{ value: "index", label: "Wellbeing" }, { value: "mood", label: "Mood" }, { value: "pain", label: "Knee pain" }, { value: "meds", label: "Medicines" }]} />
+            <Segmented value={tab} onChange={setTab} options={[{ value: "index", label: "Wellbeing" }, { value: "mood", label: "Mood" }, { value: "pain", label: painLabel(trend ?? []) }, { value: "meds", label: "Medicines" }]} />
           </div>
           <div className="min-h-[300px] flex-1">
           {!trend ? <Skeleton className="h-full" /> : tab === "meds" ? <DoseChart data={trend} height="100%" />
               : tab === "index" ? <TrendChart data={chartData} height="100%" domain={[0, 100]} yTicks={[0, 25, 50, 75, 100]} series={[{ key: "index", name: "Wellbeing", color: C.c1 }]} referenceY={w ? { y: w.baseline.mean, label: `her usual ${w.baseline.mean}` } : undefined} />
               : tab === "mood" ? <TrendChart data={chartData} height="100%" domain={[0, 5]} yTicks={[1, 2, 3, 4, 5]} series={[{ key: "mood", name: "Mood", color: C.c1 }]} format={(v) => `${v}/5`} />
-              : <TrendChart data={chartData} height="100%" domain={[0, 10]} yTicks={[0, 2, 4, 6, 8, 10]} series={[{ key: "pain", name: "Knee pain", color: C.c4 }]} format={(v) => `${v}/10`} band={{ from: 0, to: 3 }} />}
+              : <TrendChart data={chartData} height="100%" domain={[0, 10]} yTicks={[0, 2, 4, 6, 8, 10]} series={[{ key: "pain", name: painLabel(trend ?? []), color: C.c4 }]} format={(v) => `${v}/10`} band={{ from: 0, to: 3 }} />}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-sand pt-3">
             {tab === "meds" ? <><LegendDot color={C.good}>Taken</LegendDot><LegendDot color={C.danger}>Missed</LegendDot></> : tab === "index" ? <><LegendDot color={C.c1}>Daily index (0–100)</LegendDot><LegendDot color={C.faint} dashed>Her usual</LegendDot></> : tab === "pain" ? <><LegendDot color={C.c4}>Pain she reported</LegendDot><LegendDot color={C.good}>Comfortable range</LegendDot></> : <LegendDot color={C.c1}>Mood she reported (1–5)</LegendDot>}

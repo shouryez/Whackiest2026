@@ -161,7 +161,7 @@ export function MoodPainChart({ data, height = 220 }: { data: { date: string; mo
         <YAxis yAxisId="mood" domain={[0, 5]} ticks={[1, 3, 5]} tick={tick} axisLine={false} tickLine={false} />
         <YAxis yAxisId="pain" orientation="right" domain={[0, 10]} hide />
         <Tooltip contentStyle={{ borderRadius: 14, border: "1px solid var(--k-line)", background: "var(--k-surface)", color: "var(--k-ink)", fontSize: 12 }} labelFormatter={(d) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
-          formatter={(v, n) => [n === "mood" ? `${v}/5 ${MOOD_EMOJI[Number(v)] ?? ""}` : `${v}/10`, n === "mood" ? "Mood" : "Knee pain"]} />
+          formatter={(v, n) => [n === "mood" ? `${v}/5 ${MOOD_EMOJI[Number(v)] ?? ""}` : `${v}/10`, n === "mood" ? "Mood" : "Pain"]} />
         <Area yAxisId="mood" type="monotone" dataKey="mood" stroke="var(--k-saffron-deep)" strokeWidth={2.5} fill="url(#moodFill)" dot={{ r: 3, fill: "var(--k-saffron)", strokeWidth: 0 }} connectNulls isAnimationActive={false} />
         <Line yAxisId="pain" type="monotone" dataKey="pain" stroke="var(--k-forest)" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
       </ComposedChart>
