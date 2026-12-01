@@ -19,7 +19,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     { href: "/app", label: "Overview", icon: LayoutGrid, hint: "today at a glance" },
     { href: "/app/health", label: "Health", icon: HeartPulse, hint: "medicines, readings, doctor" },
     { href: "/app/calls", label: "Calls", icon: PhoneCall, hint: "every call, style, schedule" },
-    { href: "/app/wellbeing", label: "Wellbeing", icon: Sparkles, hint: "mood, patterns, mind gym" },
+    { href: "/app/wellbeing", label: "Wellbeing", icon: Sparkles, hint: "mood, patterns, insights" },
   ] },
   { group: "The family", items: [
     { href: "/app/errands", label: "Errands", icon: PhoneOutgoing, hint: "KaiseHo phones her shops" },

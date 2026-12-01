@@ -10,7 +10,6 @@ import { getRepo } from "../../../repo";
 import { createAlert } from "../alerts";
 import { buildContext } from "../context";
 import { raiseEmergency } from "../emergency";
-import { DRILLS } from "../health";
 import { requestAppointment } from "../clinic";
 import { createReminder, localToUtc } from "../reminders";
 import { keepPrivate, sharedReadback } from "../transparency";
@@ -19,7 +18,6 @@ import { relayWish } from "../occasions";
 import { logVital } from "../vitals";
 import { addNeeds } from "../needs";
 import { saveStory } from "../stories";
-import { logGame } from "../mindgym";
 import { createErrand, markDelivered } from "../errands";
 import { ensureCall, type AgentTool } from "./agentTools";
 
@@ -230,34 +228,6 @@ export const raise_emergency: AgentTool<typeof emergencyShape> = {
   },
 };
 
-// ---------------- log_scam_drill (T1) ----------------
-const drillShape = {
-  elder_id, call_id,
-  drill_id: z.string().describe("The id given in scam_drill"),
-  passed: z.boolean().describe("true if her answer was safe (hang up / don't share / check with family)"),
-  answer: z.string().max(200).optional().describe("Her answer, briefly"),
-};
-export const log_scam_drill: AgentTool<typeof drillShape> = {
-  description: "After asking the weekly scam-safety question (scam_drill), record whether her answer was safe. If not, gently teach the right answer before logging.",
-  shape: drillShape,
-  spec: {
-    name: "log_scam_drill", tier: "T1",
-    label: (a) => `🎓 Scam drill (${a.drill_id.replace("_", " ")}): ${a.passed ? "answered safely ✓" : "learned the safe answer"}`,
-    run: async (a, { elder }) => {
-      const repo = getRepo();
-      await ensureCall(elder.elderId, a.call_id);
-      const d = DRILLS.find((x) => x.id === a.drill_id);
-      const prev = await repo.getCheckIn(elder.elderId, a.call_id);
-      await repo.putCheckIn({
-        elderId: elder.elderId, callId: a.call_id, date: prev?.date ?? new Date().toISOString().slice(0, 10), ...prev,
-        scamDrill: { id: a.drill_id, question: d?.q ?? a.drill_id, passed: a.passed, answer: a.answer ? redactPII(a.answer) : undefined },
-        updatedAt: nowIso(),
-      });
-      return { ok: true, praise: a.passed };
-    },
-  },
-};
-
 // ---------------- request_appointment (T2) ----------------
 const apptShape = {
   elder_id, call_id,
@@ -416,24 +386,6 @@ export const save_life_story: AgentTool<typeof storyShape> = {
   },
 };
 
-// ---------------- log_brain_game (T1): mind gym ----------------
-const gameShape = {
-  elder_id, call_id,
-  game: z.enum(["word_recall", "category_naming", "story_recall"]),
-  score: z.number().int().min(0).max(15),
-  max: z.number().int().min(1).max(15),
-  detail: z.string().max(60).optional(),
-};
-export const log_brain_game: AgentTool<typeof gameShape> = {
-  description: "Log the result of today's playful memory game from brain_game (words remembered, or how many items she named). Never call it a test.",
-  shape: gameShape,
-  spec: {
-    name: "log_brain_game", tier: "T1",
-    label: (a) => `🧩 Mind game: ${a.game === "word_recall" ? "remembered" : "named"} ${a.score}/${a.max}${a.detail ? ` ${a.detail}` : ""}`,
-    run: async (a, { elder }) => { await ensureCall(elder.elderId, a.call_id); return logGame(elder, a); },
-  },
-};
-
 // ---------------- request_errand (T2): "shall I ask the gas agency to send one?" ----------------
 const errandShape = {
   elder_id, call_id,
@@ -517,9 +469,9 @@ export const confirm_errand_delivered: AgentTool<typeof deliveredErrandShape> = 
 
 export const PHASE1_TOOLS = {
   get_today_context, recall_memory, mark_message_delivered, set_reminder, request_callback,
-  update_call_preferences, record_consent, raise_emergency, log_scam_drill, request_appointment,
+  update_call_preferences, record_consent, raise_emergency, request_appointment,
   get_shared_with_family, keep_private, log_life_certificate, relay_wish,
-  log_vital, add_need, save_life_story, log_brain_game,
+  log_vital, add_need, save_life_story,
   request_errand, confirm_errand_delivered, message_family,
 };
 

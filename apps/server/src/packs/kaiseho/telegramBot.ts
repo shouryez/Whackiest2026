@@ -12,7 +12,6 @@ import { getRepo } from "../../repo";
 import { ackAlert, alertHtml, refreshAlertCopies } from "./alerts";
 import { callElder } from "./calls";
 import { refills } from "./health";
-import { mindSummary } from "./mindgym";
 import { claimNeed, completeNeed, gasStatus } from "./needs";
 import { logFamilyCall } from "./nudges";
 import { createReminder, localToUtc } from "./reminders";
@@ -679,11 +678,6 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
       return;
     }
     case "calendar": case "sheet": await sendLinks(ctx); return;
-    case "brain": case "mind": {
-      const s = await mindSummary(ctx.elder);
-      await send(chatId, `🧩 <b>${esc(n)}'s mind gym</b>\n${esc(s.headline)}\n${s.kinds.filter((k) => k.played).map((k) => `• ${esc(k.label)}: ${k.recentAvg ?? "–"}% lately${k.usualAvg !== null ? ` (usual ${k.usualAvg}%)` : ""}`).join("\n")}\n<i>${esc(s.note)}</i>`);
-      return;
-    }
     default: { const h = helpCard(ctx); await sendMenu(chatId, n, h.html, h.buttons); }
   }
 }

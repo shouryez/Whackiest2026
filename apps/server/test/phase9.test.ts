@@ -5,7 +5,6 @@ import { createAlert, formatTelegram, alertButtons } from "../src/packs/kaiseho/
 import { buildContext } from "../src/packs/kaiseho/context";
 import { playDemoCall } from "../src/packs/kaiseho/demoCall";
 import { initJobs } from "../src/packs/kaiseho/jobs";
-import { gameNote, logGame, mindSummary } from "../src/packs/kaiseho/mindgym";
 import { DEMO, seedDemo } from "../src/packs/kaiseho/seed";
 import { askStory, saveStory, storyBook, storyPrompt } from "../src/packs/kaiseho/stories";
 import { callCard, handleUpdate, parseRemind, todayCard } from "../src/packs/kaiseho/telegramBot";
@@ -13,7 +12,7 @@ import { AGENT_TOOLS } from "../src/packs/kaiseho/tools";
 import { FAMILY_TOOLS } from "../src/packs/kaiseho/tools/familyTools";
 import { getRepo } from "../src/repo";
 
-/** Story book, mind gym, call style, Telegram 2.0. */
+/** Story book, call style, Telegram 2.0. */
 const repo = getRepo();
 const elder = async () => (await repo.getElder(DEMO.elderId))!;
 const parse = (r: { content: { text: string }[] }) => JSON.parse(r.content[0].text);
@@ -70,34 +69,6 @@ describe("her story book", () => {
   });
 });
 
-describe("mind gym", () => {
-  it("plays every third check-in and never on reminder calls", async () => {
-    const e = await elder();
-    expect(await gameNote(e, "daily")).toBe("none"); // seeded game yesterday
-    for (const g of await repo.listGames(e.elderId)) await repo.putGame({ ...g, date: addDays(g.date, -3) });
-    expect(await gameNote(e, "daily")).toMatch(/log_brain_game/);
-    expect(await gameNote(e, "reminder")).toBe("none");
-  });
-
-  it("compares with her usual and raises one gentle watch alert on a dip", async () => {
-    const e = await elder();
-    const s0 = await mindSummary(e);
-    expect(s0.kinds.find((k) => k.game === "word_recall")?.trend).toBe("steady");
-    for (let i = 0; i < 3; i++) await logGame(e, { game: "word_recall", score: 1, max: 3 });
-    const s = await mindSummary(e);
-    expect(s.kinds.find((k) => k.game === "word_recall")?.trend).toBe("dipping");
-    const alerts = (await repo.listAlerts(DEMO.familyId)).filter((a) => a.type === "mind");
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0].severity).toBe("watch");
-    expect(alerts[0].body).toMatch(/never diagnoses/);
-  });
-
-  it("logs from the voice agent with a cheerful line", async () => {
-    const r = parse(await agent("log_brain_game", { game: "word_recall", score: 3, max: 3 }));
-    expect(r.say).toMatch(/sharp/);
-  });
-});
-
 describe("call style", () => {
   it("she can ask for short calls by voice; family can set it from Claude", async () => {
     await agent("update_call_preferences", { action: "style_clear" });
@@ -136,13 +107,12 @@ describe("Telegram 2.0", () => {
     expect(alertButtons(need, e)![0][0].callback_data).toBe(`nh:${need.alertId}`);
   });
 
-  it("the demo call fills the story book and mind gym; today and post-call cards read like messages", async () => {
+  it("the demo call fills the story book; today and post-call cards read like messages", async () => {
     await playDemoCall(await elder(), { scam: false, pauseMs: 0 });
     const e0 = await elder();
     for (let i = 0; i < 80 && !(await repo.listCalls(e0.elderId)).some((c) => c.mode === "simulated" && c.status === "completed"); i++) await new Promise((r) => setTimeout(r, 100));
     const e = await elder();
     expect((await repo.listStories(e.elderId)).some((s) => s.title.includes("Kasturi Nivasa"))).toBe(true);
-    expect((await repo.listGames(e.elderId, localDate(e.tz))).some((g) => g.game === "word_recall")).toBe(true);
     const t = await todayCard(e);
     expect(t.html).toMatch(/Amma today/);
     expect(t.html).toMatch(/Medicines/);

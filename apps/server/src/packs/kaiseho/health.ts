@@ -7,8 +7,8 @@ import { pr } from "./pronouns";
 import { filterForFamily } from "./views";
 
 /**
- * Phase 5 (plan.md P2-3, P2-4, P2-5, P2-7): refill prediction, change detection,
- * doctor brief and scam "vaccine" drills. Deterministic and explainable: KaiseHo notices
+ * Phase 5 (plan.md P2-3, P2-4, P2-5): refill prediction, change detection
+ * and the doctor brief. Deterministic and explainable: KaiseHo notices
  * and suggests "worth discussing with her doctor"; it never diagnoses.
  */
 
@@ -146,29 +146,3 @@ export async function doctorBrief(elder: Elder, days = 30) {
   };
 }
 
-// ---------- P2-7 scam "vaccine" drills ----------
-const DRILLS = [
-  { id: "cbi_video", q: "If someone says they are CBI or police and asks you to stay on a video call, what do you do?", good: "Hang up. Real police never arrest anyone on a video call. Call family or 1930." },
-  { id: "otp_bank", q: "If someone from the 'bank' asks for the OTP that came on your phone, what do you do?", good: "Never share an OTP with anyone, not even the bank. Hang up." },
-  { id: "relative_money", q: "If someone calls saying your grandson had an accident and needs money urgently, what do you do?", good: "Don't send money. Call the family member yourself on their usual number first." },
-  { id: "kyc_link", q: "If a message says your bank account will be blocked today unless you click a link, what do you do?", good: "Don't click. Banks never block accounts by message. Ask family or visit the branch." },
-  { id: "power_cut", q: "If someone says your electricity will be cut tonight unless you pay now, what do you do?", good: "It's a scam. Don't pay. Check the bill with family." },
-];
-
-/** A drill once a week (on daily calls only); rotates through the questions. */
-export async function nextDrill(elder: Elder): Promise<{ id: string; q: string; good: string } | null> {
-  const repo = getRepo();
-  const today = localDate(elder.tz);
-  const done = (await repo.listCheckIns(elder.elderId, addDays(today, -60))).filter((c) => c.scamDrill);
-  if (done.some((c) => c.date >= addDays(today, -6))) return null;
-  const asked = new Set(done.map((c) => c.scamDrill!.id));
-  return DRILLS.find((d) => !asked.has(d.id)) ?? DRILLS[done.length % DRILLS.length];
-}
-
-export async function drillScore(elder: Elder) {
-  const drills = (await getRepo().listCheckIns(elder.elderId)).filter((c) => c.scamDrill).map((c) => ({ date: c.date, ...c.scamDrill! }));
-  const passed = drills.filter((d) => d.passed).length;
-  return { total: drills.length, passed, pct: drills.length ? Math.round((passed / drills.length) * 100) : null, recent: drills.slice(-5).reverse() };
-}
-
-export { DRILLS };

@@ -17,7 +17,7 @@ import { storedToday, timeline, trends, weeklySummary } from "../packs/kaiseho/f
 import { computeNudge, conversationStarters, familyCallStats, logFamilyCall } from "../packs/kaiseho/nudges";
 import { purgeTranscripts } from "../packs/kaiseho/postcall";
 import { buildDigest } from "../packs/kaiseho/digest";
-import { detectChanges, doctorBrief, drillScore, refills } from "../packs/kaiseho/health";
+import { detectChanges, doctorBrief, refills } from "../packs/kaiseho/health";
 import { callClinic, requestAppointment } from "../packs/kaiseho/clinic";
 import { parseImage, PrescriptionError, readPrescription } from "../packs/kaiseho/prescription";
 import { ttsReady } from "../engine/tts";
@@ -37,7 +37,6 @@ import { callRota } from "../packs/kaiseho/rota";
 import { cardUrl, ensureCardToken } from "../packs/kaiseho/card";
 import { llmTranscribe } from "../engine/llm";
 import { askStory, storyBook } from "../packs/kaiseho/stories";
-import { mindSummary } from "../packs/kaiseho/mindgym";
 import { putBlob } from "../engine/storage";
 import * as errands from "../packs/kaiseho/errands";
 import * as auto from "../packs/kaiseho/automations";
@@ -192,10 +191,10 @@ api.post("/family/delete-all", async (c) => {
   return c.json({ ok: true, note: "All family data deleted. (Demo: use Reset to seed again.)" });
 });
 
-// ---------- health: refills, changes, scam drills, doctor brief (Phase 5) ----------
+// ---------- health: refills, changes, doctor brief (Phase 5) ----------
 api.get("/elders/:id/health", async (c) => {
   const e = await elderOr404(c.req.param("id"));
-  return c.json({ refills: await refills(e), changes: await detectChanges(e), drills: await drillScore(e) });
+  return c.json({ refills: await refills(e), changes: await detectChanges(e) });
 });
 api.get("/elders/:id/doctor-brief", async (c) => c.json(await doctorBrief(await elderOr404(c.req.param("id")), Number(c.req.query("days") ?? 30))));
 api.patch("/elders/:id/medications/:medId", async (c) => {
@@ -410,14 +409,13 @@ api.get("/elders/:id/errands/:eid/transcript", async (c) => c.json(await errands
 // ---------- sibling call rota ----------
 api.get("/elders/:id/rota", async (c) => c.json(await callRota(await elderOr404(c.req.param("id")))));
 
-// ---------- her story book + mind gym + how KaiseHo sounds to her ----------
+// ---------- her story book + how KaiseHo sounds to her ----------
 api.get("/elders/:id/stories", async (c) => c.json(await storyBook(await elderOr404(c.req.param("id")))));
 api.post("/elders/:id/story-asks", async (c) => {
   const e = await elderOr404(c.req.param("id"));
   const b = z.object({ question: z.string().min(8).max(200), fromName: z.string().min(1).max(40).default("Ravi") }).parse(await c.req.json());
   return c.json({ ok: true, ask: await askStory(e, b.question, b.fromName) });
 });
-api.get("/elders/:id/mind", async (c) => c.json(await mindSummary(await elderOr404(c.req.param("id")))));
 api.patch("/elders/:id/voice-style", async (c) => {
   const e = await elderOr404(c.req.param("id"));
   const b = z.object({ voiceStyle: z.enum(["clear", "warm"]) }).parse(await c.req.json());
@@ -645,13 +643,6 @@ api.post("/elders/:id/line/group", async (c) => {
   let intro: string | undefined;
   if (b.kind === "parivaar") { const { latestBrief } = await import("../packs/kaiseho/familyBrief"); const br0 = await latestBrief(elder); intro = br0 ? `This week: ${br0.headline}` : undefined; }
   const br = await fline.startGroupCall(elder, b.kind, ACTOR, { question: b.question, record: b.record, intro });
-  await fline.postBridgeCard(br);
-  return c.json({ ok: true, bridge: br });
-});
-api.post("/elders/:id/line/drill", async (c) => {
-  const elder = await elderOr404(c.req.param("id"));
-  const alert = await createAlert({ elder, severity: "watch", type: "bridge", title: "Emergency drill", body: `A KaiseHo drill: every family phone rings at once. Press 1 if you'd go to ${elder.preferredName}, press 2 to be connected to her.`, data: { drill: true } });
-  const br = await fline.emergencyRingAll(elder, alert, `This is only a drill. If this were real, ${elder.preferredName} would need help now.`);
   await fline.postBridgeCard(br);
   return c.json({ ok: true, bridge: br });
 });

@@ -10,7 +10,7 @@ import { callElder } from "../calls";
 import { storedToday, timeline, trends, weeklySummary } from "../family";
 import { conversationStarters, familyCallStats } from "../nudges";
 import { todayView } from "../views";
-import { doctorBrief, drillScore, refills } from "../health";
+import { doctorBrief, refills } from "../health";
 import { requestAppointment } from "../clinic";
 import { cancelReminder, createReminder, localToUtc, upcomingReminders } from "../reminders";
 import { addOccasion, upcomingOccasions } from "../occasions";
@@ -23,7 +23,6 @@ import { addNeeds, claimNeed, completeNeed, gasStatus } from "../needs";
 import { callRota, memberName } from "../rota";
 import { cardUrl, ensureCardToken } from "../card";
 import { askStory, storyBook } from "../stories";
-import { mindSummary } from "../mindgym";
 import { AUTOMATION_FAMILY_TOOLS } from "./automationTools";
 import { TEAM_FAMILY_TOOLS } from "./teamTools";
 import { addVendor, cancelErrand, createErrand, errandsSummary, isOpenAt, itemsText, KIND_LABEL, vendorsFor } from "../errands";
@@ -134,7 +133,7 @@ export const FAMILY_TOOLS = {
   get_refills: t({
     description: "Medicine stock: days left for each medicine and when it runs out.",
     shape: { elder_id },
-    spec: { name: "get_refills", tier: "T0", label: () => "💊 Family checked refills", run: async (_a, { elder }) => ({ refills: await refills(elder), scam_drills: await drillScore(elder) }) },
+    spec: { name: "get_refills", tier: "T0", label: () => "💊 Family checked refills", run: async (_a, { elder }) => ({ refills: await refills(elder) }) },
   }),
   book_appointment: t({
     description: "Ask KaiseHo to call her clinic and book a follow-up (e.g. 'Thursday morning'). The clinic is told only her name and 'follow-up visit'; she hears the slot in her next call.",
@@ -355,11 +354,6 @@ export const FAMILY_TOOLS = {
       name: "request_story", tier: "T1", label: (a) => `📖 Story question for her next call: "${a.question}"`,
       run: async (a, { elder, actor }) => { const ask = await askStory(elder, a.question, await memberName(elder.familyId, actor)); return { ok: true, ask_id: ask.askId, note: "She'll be asked in her next regular check-in." }; },
     },
-  }),
-  get_mind_gym: t({
-    description: "Her playful memory-game results (three-word recall, naming games) and the trend vs her own usual. Not a medical test; a sustained dip is worth mentioning to her doctor.",
-    shape: { elder_id },
-    spec: { name: "get_mind_gym", tier: "T0", label: () => "🧩 Family checked the mind gym", run: async (_a, { elder }) => mindSummary(elder) },
   }),
   // ---------------- Errands: KaiseHo phones her saved shops ----------------
   list_vendors: t({

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { runTool } from "../src/control/tiers";
 import { buildContext } from "../src/packs/kaiseho/context";
-import { detectChanges, doctorBrief, drillScore, flagChanges, nextDrill, refills } from "../src/packs/kaiseho/health";
+import { detectChanges, doctorBrief, flagChanges, refills } from "../src/packs/kaiseho/health";
 import { DEMO, seedDemo } from "../src/packs/kaiseho/seed";
 import { AGENT_TOOLS } from "../src/packs/kaiseho/tools";
 import { FAMILY_TOOLS } from "../src/packs/kaiseho/tools/familyTools";
@@ -63,14 +63,14 @@ describe("Phase 5: doctor brief", () => {
   });
 });
 
-describe("Phase 5: scam vaccine drills", () => {
-  it("offers one drill a week in the call context and scores answers", async () => {
-    const ctx = await buildContext(await elder(), "daily", "call_p5");
-    expect(ctx.scam_drill).toMatch(/\[id:\w+\] Ask:/);
-    const id = ctx.scam_drill.match(/\[id:(\w+)\]/)![1];
-    await agent("log_scam_drill", { drill_id: id, passed: true, answer: "hang up" });
-    expect(await nextDrill(await elder())).toBeNull(); // not again this week
-    expect((await buildContext(await elder(), "daily", "call_p5b")).scam_drill).toBe("none");
-    expect(await drillScore(await elder())).toMatchObject({ total: 1, passed: 1, pct: 100 });
+describe("removed features stay removed", () => {
+  it("no scam-safety quiz or memory game in the call context or the voice tools", async () => {
+    const ctx = await buildContext(await elder(), "daily", "call_p5") as Record<string, string>;
+    expect(ctx.scam_drill).toBeUndefined();
+    expect(ctx.brain_game).toBeUndefined();
+    const names = Object.values(AGENT_TOOLS).map((t) => t.spec.name);
+    expect(names).not.toContain("log_scam_drill");
+    expect(names).not.toContain("log_brain_game");
+    expect(Object.values(FAMILY_TOOLS).map((t) => t.spec.name)).not.toContain("get_mind_gym");
   });
 });

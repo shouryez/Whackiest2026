@@ -143,16 +143,6 @@ export async function seedDemo(opts: { resetEvents?: boolean; inLaws?: boolean }
   await sty("sty_advice", 4, "What I'd tell my grandchildren", "Wisdom", "Eat on time, call your mother, and never lend money you can't forget about. And keep one plant. When everything else is going wrong, a plant that needs water every morning reminds you that small things can still go right. That is why I keep my jasmine on the balcony.", ["Aarav"], undefined, "What advice would you give your grandchildren?");
   await repo.putStoryAsk({ elderId: elder.elderId, askId: "ask_first_film", question: "Ajji, what was the first film you saw in a cinema hall?", fromName: "Aarav", status: "waiting", createdAt: `${addDays(today, -1)}T12:00:00Z` });
 
-  // Mind gym: playful games every third day for a month, steady around her usual.
-  const games: [number, "word_recall" | "category_naming", number, number, string?][] = [
-    [28, "word_recall", 3, 3], [25, "category_naming", 9, 15, "fruits"], [22, "word_recall", 2, 3], [19, "category_naming", 8, 15, "vegetables"],
-    [16, "word_recall", 3, 3], [13, "category_naming", 10, 15, "festivals"], [10, "word_recall", 3, 3], [7, "category_naming", 9, 15, "animals"],
-    [4, "word_recall", 2, 3], [1, "category_naming", 11, 15, "flowers"],
-  ];
-  for (const [ago, game, score, max, detail] of games) {
-    await repo.putGame({ elderId: elder.elderId, gameId: `gam_seed_${ago}`, date: addDays(today, -ago), game, score, max, detail, createdAt: `${addDays(today, -ago)}T03:37:00Z` });
-  }
-
   await repo.putMessage({ elderId: elder.elderId, messageId: "msg_ravi_sunday", direction: "to_elder", fromName: "Ravi", text: "I'll visit on Sunday", delivered: false, createdAt });
 
   // Automations (docs/n8n.md): all eight on for the demo, built in, with a believable last run each.

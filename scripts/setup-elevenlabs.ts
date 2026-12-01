@@ -161,7 +161,7 @@ const CALLER_PLACEHOLDERS = {
   follow_ups: "Knee pain after climbing the temple stairs; Kamala aunty's cataract surgery on Friday",
   family_messages: '[{"id":"msg_ravi_sunday","from":"Ravi","text":"I\'ll visit on Sunday"}]',
   last_call_summary: "Yesterday: slept well, took all medicines, mild knee pain.",
-  weather_note: "Sunny, 31°C in Mysuru", reminder_text: "", scam_drill: "none", privacy_note: "none", occasions: "none", pension_note: "none", today_topics: "What did she cook today?", vitals_note: "none", needs_update: "none", story_prompt: "none", brain_game: "none", voice_style: "CLEAR & QUICK (about 2 minutes). Respectful and efficient.", call_length: "about 2 minutes", errands_note: "none", advisory_note: "none", family_plans_note: "none", bills_note: "none",
+  weather_note: "Sunny, 31°C in Mysuru", reminder_text: "", privacy_note: "none", occasions: "none", pension_note: "none", today_topics: "What did she cook today?", vitals_note: "none", needs_update: "none", story_prompt: "none", voice_style: "CLEAR & QUICK (about 2 minutes). Respectful and efficient.", call_length: "about 2 minutes", errands_note: "none", advisory_note: "none", family_plans_note: "none", bills_note: "none",
   household_note: "none", fasting_note: "none", lab_note: "none", health_check_note: "none",
   elder_phone: "+910000000000", primary_name: "Ravi", primary_phone: "+910000000001", secondary_name: "Priya", secondary_phone: "+910000000002",
   neighbour_name: "Kamala aunty", neighbour_phone: "+910000000003", caller_name: "none", family_status: "none", vendor_note: "none",

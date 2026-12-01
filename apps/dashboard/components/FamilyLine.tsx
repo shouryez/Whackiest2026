@@ -10,7 +10,7 @@ import { Badge, Button, Card, CardHeader, Empty, Skeleton, cx } from "./ui";
 
 /**
  * Family line (Setu) + the agent team: real phone calls between Amma and her family, run by KaiseHo.
- * Connect / join her live call / family call / story call / emergency drill, with every leg live.
+ * Connect / join her live call / family call / story call, with every leg live.
  */
 interface Member { memberId: string; name: string; relation: string; role: string; phone: string; hasPhone: boolean }
 interface TeamAgent { id: string; name: string; role: string; voice: string; configured: boolean }
@@ -120,7 +120,6 @@ export function FamilyLineBoard({ elderId, n }: { elderId: string; n: string }) 
               <Action key={k.memberId} icon="connect" title={`Connect ${k.name} ↔ ${n}`} sub={`${k.name}'s phone (${k.phone}) rings first; ${n}'s rings the moment ${k.name} picks up.`} onClick={() => go(`/elders/${elderId}/line/connect`, { memberId: k.memberId })} tone="saffron" />
             ))}
             <Action icon="parivaar" title="Family call, everyone now" sub={`${n} + ${kids.map((k) => k.name).join(" + ")} on one call. KaiseHo opens with a 20-second update, then leaves.`} onClick={() => go(`/elders/${elderId}/line/group`, { kind: "parivaar" })} />
-            <Action icon="emergency" title="Emergency drill" sub="Every family phone rings with a 15-second briefing: press 1 if you're going, press 2 to talk to her." danger="Rings real phones (marked as a drill)" onClick={() => go(`/elders/${elderId}/line/drill`)} />
           </div>
         </Card>
 

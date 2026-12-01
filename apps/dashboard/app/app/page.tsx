@@ -1,6 +1,6 @@
 "use client";
 import type { Errand } from "@kaiseho/shared";
-import { ArrowUpRight, BookOpen, Brain, CalendarClock, Check, CheckCircle2, Clock3, HeartPulse, Maximize2, MessageSquareText, PhoneCall, Lightbulb, PhoneOutgoing, Pill, Play, ShieldCheck, ShoppingBasket, Smile, Users, Workflow } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarClock, Check, CheckCircle2, Clock3, HeartPulse, Maximize2, MessageSquareText, PhoneCall, Lightbulb, PhoneOutgoing, Pill, Play, ShieldCheck, ShoppingBasket, Smile, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
@@ -260,12 +260,11 @@ export default function OverviewPage() {
       {/* ---------- everything else: one tap away, not on this page ---------- */}
       <section>
         <h2 className="mb-3 text-[1.25rem] font-medium tracking-[-0.03em]">More about {n}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { href: "/app/wellbeing#insights", icon: Lightbulb, tone: "bg-[#d6ebf6] text-[#1f5f80]", t: "What to know & what to do", d: insightLine },
             { href: "/app/family", icon: ShoppingBasket, tone: "bg-saffron-soft text-saffron", t: "Household list", d: needsLine },
             { href: "/app/stories", icon: BookOpen, tone: "bg-[#fbefd6] text-[#8a5d0c]", t: "Story book", d: book ? `${book.stories.length} chapter${book.stories.length === 1 ? "" : "s"} in her words` : "Her life, in her words" },
-            { href: "/app/wellbeing#mind", icon: Brain, tone: "bg-[#e7e6fa] text-[#4c4fa0]", t: "Mind gym", d: "Word games in her calls" },
             { href: "/app/automations", icon: Workflow, tone: "bg-good-soft text-good", t: "Automations", d: "Things that happen on their own" },
           ].map((x) => (
             <Link key={x.href} href={x.href} className="k-hcard group flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">

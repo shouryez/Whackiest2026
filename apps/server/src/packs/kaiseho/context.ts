@@ -2,14 +2,12 @@ import { LANG_NAME, type Elder, type Slot } from "@kaiseho/shared";
 import { localDate } from "../../engine/ids";
 import { weatherNote } from "../../engine/weather";
 import { getRepo } from "../../repo";
-import { nextDrill } from "./health";
 import { occasionsNote } from "./occasions";
 import { pensionNote } from "./pension";
 import { conversationPlan } from "./wellbeing";
 import { vitalsNote } from "./vitals";
 import { needsNote } from "./needs";
 import { storyPrompt } from "./stories";
-import { gameNote } from "./mindgym";
 import { errandsNote } from "./errands";
 import { advisoryNote } from "./automations";
 import { familyPlansNote } from "./plans";
@@ -76,9 +74,6 @@ export async function buildContext(
   const lastCompleted = (await repo.listCalls(elder.elderId)).find((c) => c.status === "completed" && c.summary);
   const lastSummary = lastCompleted?.summary?.family_en.split(/(?<=\.)\s/)[0] ?? "";
 
-  // Weekly scam "vaccine" drill on regular check-ins only.
-  const drill = reason === "daily" || reason === "checkin" ? await nextDrill(elder) : null;
-
   const now = new Date();
   const localTime = new Intl.DateTimeFormat("en-IN", { timeZone: elder.tz, hour: "numeric", minute: "2-digit", weekday: "long" }).format(now);
 
@@ -98,7 +93,6 @@ export async function buildContext(
     last_call_summary: lastSummary || "This is one of the first calls.",
     weather_note: await weatherNote(elder.city, elder.lat, elder.lon),
     reminder_text: extras.reminder_text ?? "",
-    scam_drill: drill ? `[id:${drill.id}] Ask: "${drill.q}" Safe answer: ${drill.good}` : "none",
     today_topics: reason === "daily" || reason === "checkin" ? await conversationPlan(elder, today) : "none",
     vitals_note: reason === "daily" || reason === "checkin" ? await vitalsNote(elder) : "none",
     needs_update: reason === "reminder" || reason === "quicktest" ? "none" : await needsNote(elder, today),
@@ -109,7 +103,6 @@ export async function buildContext(
     pension_note: reason === "daily" || reason === "checkin" ? pensionNote(elder, primary?.name ?? "the family", today) : "none",
     occasions: reason === "reminder" || reason === "quicktest" ? "none" : await occasionsNote(elder, today),
     story_prompt: reason === "daily" || reason === "checkin" ? await storyPrompt(elder, today) : "none",
-    brain_game: await gameNote(elder, reason, today),
     voice_style: styleGuide(elder, reason),
     call_length: CALL_STYLES[styleOf(elder)].minutes,
     household_note: isDaily ? await householdNote(elder) : "none",
