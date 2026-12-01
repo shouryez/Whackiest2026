@@ -189,6 +189,12 @@ app.onError((err, c) => {
 if (env.DEMO_MODE && !(await repo.getFamily(DEMO.familyId))) await seedDemo();
 startPurgeJob();
 await initJobs();
+{
+  // Re-arm reminder and callback calls saved before this restart (local timers live in memory).
+  const { restoreReminders } = await import("./packs/kaiseho/reminders");
+  const r = await restoreReminders().catch((err) => { console.error("[reminders] restore", err); return null; });
+  if (r && (r.rearmed || r.late || r.missed)) console.log(`[reminders] restored after restart: ${r.rearmed} scheduled, ${r.late} placed late, ${r.missed} missed (family told)`);
+}
 startDailyTicker();
 startDigestTicker();
 startErrandSweeper();

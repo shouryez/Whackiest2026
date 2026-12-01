@@ -282,7 +282,8 @@ export interface Reminder {
   kind: "reminder" | "callback";
   text: string;
   whenUtc: string;
-  status: "scheduled" | "done" | "cancelled";
+  /** "missed": it came due while the server was offline for more than 30 minutes (the family is told). */
+  status: "scheduled" | "done" | "cancelled" | "missed";
   createdAt: string;
   /** "elder" (asked in a call) or "family:<memberId>". */
   createdBy?: string;
