@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { runTool } from "../src/control/tiers";
 import { callElder } from "../src/packs/kaiseho/calls";
+import { buildContext } from "../src/packs/kaiseho/context";
 import { buildDigest } from "../src/packs/kaiseho/digest";
 import { kaisehoPostCall } from "../src/packs/kaiseho/postcall";
 import { classifyScam } from "../src/packs/kaiseho/scam/classifier";
@@ -23,11 +24,13 @@ describe("weekly audio digest", () => {
 });
 
 describe("consent first", () => {
-  it("blocks daily calls until the elder consents, then activates the schedule", async () => {
+  it("until the elder consents, Call now becomes the welcome call and other calls wait; then the schedule activates", async () => {
     const elder = (await repo.getElder(DEMO.elderId))!;
     elder.status = "pending_consent";
     await repo.putElder(elder);
-    await expect(callElder(elder, "daily")).rejects.toThrow(/consent/);
+    const { call: welcome } = await callElder(elder, "daily");
+    expect(welcome.reason).toBe("consent");
+    await expect(callElder(elder, "reminder")).rejects.toThrow(/consent/);
 
     const { call } = await callElder(elder, "consent");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,6 +41,21 @@ describe("consent first", () => {
     expect(after.status).toBe("active");
     expect(after.callTimeLocal).toBe("10:00");
     expect((await repo.getCall(DEMO.elderId, call.callId))?.summary?.family_en).toMatch(/agreed to a short daily check-in at 10:00/);
+  });
+});
+
+describe("a new father: welcome call and grammar", () => {
+  it("the welcome call introduces KaiseHo instead of checking in, and Hindi uses masculine grammar", async () => {
+    const elder = (await repo.getElder(DEMO.elderId))!;
+    Object.assign(elder, { gender: "male", preferredName: "Appa", primaryLanguage: "hi", status: "pending_consent" });
+    await repo.putElder(elder);
+    const welcome = await buildContext(elder, "consent", "call_w") as Record<string, string>;
+    expect(welcome.greeting).toMatch(/दो मिनट/);
+    expect(welcome.greeting).not.toMatch(/कैसी/);
+    expect(welcome.gender_note).toMatch(/is a man/);
+    const daily = await buildContext({ ...elder, status: "active" }, "daily", "call_d") as Record<string, string>;
+    expect(daily.greeting).toMatch(/आप कैसे हैं/);
+    expect(daily.greeting).not.toMatch(/कैसी/);
   });
 });
 
