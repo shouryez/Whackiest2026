@@ -25,9 +25,14 @@ watchWebhook.post("/", async (c) => {
   const signed = Boolean(secret && sig && eq(sig, `sha256=${createHmac("sha256", secret).update(raw).digest("hex")}`));
   const given = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   const bearer = Boolean(token && given && eq(given, token));
-  if (!signed && !bearer) return c.json({ error: "unauthorized" }, 401);
+  if (!signed && !bearer) {
+    // Log refusals too (never the secret), so "the watch isn't syncing" shows up in the server log.
+    const why = sig ? "signature doesn't match HEALTH_SYNC_SECRET (re-scan the pairing QR)" : given ? "wrong token (check the Authorization header in the app)" : "no token or signature";
+    console.warn(`[watch] refused an upload (${raw.length} bytes): ${why}`);
+    return c.json({ error: "unauthorized" }, 401);
+  }
   let body: Record<string, unknown>;
-  try { body = JSON.parse(raw); } catch { return c.json({ error: "not JSON" }, 400); }
+  try { body = JSON.parse(raw); } catch { console.warn(`[watch] refused an upload: not JSON (${raw.length} bytes)`); return c.json({ error: "not JSON" }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return c.json({ error: "expected a JSON object" }, 400);
 
   const elder = await getRepo().getElder(env.HEALTH_SYNC_ELDER);
