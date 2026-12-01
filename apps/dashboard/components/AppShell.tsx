@@ -117,6 +117,17 @@ function Sidebar({ onNavigate, mini = false, onToggle }: { onNavigate?: () => vo
         )}
       </div>
 
+      {mini && elders.length > 1 && (
+        <div className="mt-4 flex flex-col items-center gap-1.5">
+          {elders.map((e) => (
+            <button key={e.elderId} onClick={() => { setElderId(e.elderId); onNavigate?.(); }} title={`${e.preferredName} · ${e.name}`} aria-label={`Show ${e.preferredName}`}
+              className={cx("grid size-9 place-items-center rounded-full text-[12px] font-bold transition", e.elderId === elder?.elderId ? "bg-white/90 text-[#1d2937]" : "bg-white/10 text-[var(--k-side-muted)] hover:bg-white/20")}>
+              {e.preferredName.slice(0, 2)}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* profile: her portrait, a greeting for you, and who you're looking after */}
       {!mini && <div className="mt-6 flex flex-col items-center text-center">
         <div className="rounded-full bg-[linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.05))] p-1.5 shadow-[0_14px_30px_-12px_rgba(0,0,0,.55)]">
@@ -281,6 +292,22 @@ function UrgentBanner() {
   );
 }
 
+/** Switch between parents from anywhere in the app (only shown when there is more than one). */
+function ParentSwitch() {
+  const { elders, elderId, setElderId } = useElder();
+  if (elders.length < 2) return null;
+  return (
+    <div className="mr-1 flex items-center rounded-full border border-[var(--k-glass-edge)] bg-paper/60 p-1" role="radiogroup" aria-label="Which parent">
+      {elders.map((e) => (
+        <button key={e.elderId} role="radio" aria-checked={e.elderId === elderId} onClick={() => setElderId(e.elderId)} title={`${e.preferredName} · ${e.name}`}
+          className={cx("max-w-[110px] truncate rounded-full px-3 py-1 text-[12px] font-semibold transition", e.elderId === elderId ? "bg-saffron text-on-saffron shadow-sm" : "text-muted hover:text-ink")}>
+          {e.preferredName}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function StatusPill() {
   const { online } = useLive();
   const [integ, setInteg] = useState<Integrations | null>(null);
@@ -385,6 +412,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </p>
             </div>
             <div className="flex items-center gap-1">
+              <ParentSwitch />
               <StatusPill />
               <button onClick={() => setPalette(true)} className="mr-1 hidden h-9 w-64 items-center gap-2 rounded-full border border-[var(--k-glass-edge)] bg-paper/60 px-3.5 text-[13px] text-faint transition hover:bg-paper hover:text-muted md:flex">
                 <Search className="size-3.5" />Search or jump to…<kbd className="ml-auto flex items-center gap-0.5 rounded-[6px] border border-sand px-1.5 py-0.5 font-mono text-[10px] text-muted"><Command className="size-2.5" />K</kbd>

@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { ELDER_ID } from "./api";
+import { ELDER_ID, api } from "./api";
 import { useApi } from "./live";
 
 /** Which parent the app is showing (multi-parent families). ?elder=<id> or the last one picked. */
@@ -20,6 +20,28 @@ export function ElderProvider({ children }: { children: React.ReactNode }) {
     } catch { /* private mode: default parent */ }
   }, []);
   const elders = data ?? [];
+  // The landing page's Amma | Appa switch leaves a wish ("k-want-parent"). Once the parent list is in,
+  // open the parent of that kind: by the gender in their profile, else the name they go by.
+  useEffect(() => {
+    if (!data?.length) return;
+    let want: string | null = null;
+    try { if (!new URLSearchParams(location.search).get("elder")) want = localStorage.getItem("k-want-parent"); } catch { /* private mode */ }
+    if (want !== "amma" && want !== "appa") return;
+    let off = false;
+    (async () => {
+      const kinds = await Promise.all(data.map(async (e) => {
+        let g: string | undefined;
+        try { g = (await api<{ elder: { gender?: string } }>(`/elders/${e.elderId}/profile`)).elder.gender; } catch { /* offline */ }
+        const kind = g === "male" ? "appa" : g === "female" ? "amma" : /appa|papa|father|dad/i.test(e.preferredName) ? "appa" : "amma";
+        return { e, kind };
+      }));
+      if (off) return;
+      const pick = kinds.filter((k) => k.kind === want).sort((a, b) => Number(a.e.status === "pending_consent") - Number(b.e.status === "pending_consent"))[0];
+      try { localStorage.removeItem("k-want-parent"); } catch { /* private mode */ }
+      if (pick) { setId(pick.e.elderId); try { localStorage.setItem("k-elder", pick.e.elderId); } catch { /* private mode */ } }
+    })();
+    return () => { off = true; };
+  }, [data]);
   // If the saved id no longer exists (demo reset), fall back to the first active parent.
   useEffect(() => {
     if (elders.length && !elders.some((e) => e.elderId === elderId)) setId(elders.find((e) => e.status !== "pending_consent")?.elderId ?? elders[0].elderId);
