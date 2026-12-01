@@ -244,8 +244,10 @@ export default function Landing() {
     })).then((pairs) => { if (!off) setKinds(Object.fromEntries(pairs)); });
     return () => { off = true; };
   }, [elders]);
-  // Start on whichever parent the app last showed.
+  // Start on whichever parent the app last showed (unless you've already picked one here).
+  const touched = useRef(false);
   useEffect(() => {
+    if (touched.current) return;
     try {
       const saved = localStorage.getItem("k-elder");
       if (saved && kinds[saved]) setParent(kinds[saved]);
@@ -254,9 +256,11 @@ export default function Landing() {
   }, [kinds]);
   // Switching here also picks that parent for the app, so "Open app" opens their profile.
   const pickParent = (x: Parent) => {
+    touched.current = true;
     setParent(x);
     try {
       localStorage.setItem("k-landing-parent", x);
+      localStorage.setItem("k-want-parent", x); // the app resolves this even if the lookup here isn't done yet
       const match = (elders ?? []).filter((e) => kinds[e.elderId] === x).sort((a, b) => Number(a.status === "pending_consent") - Number(b.status === "pending_consent"))[0];
       if (match) localStorage.setItem("k-elder", match.elderId);
     } catch { /* private mode */ }
@@ -268,6 +272,11 @@ export default function Landing() {
       <div className="k-app-bg" aria-hidden />
       <motion.div style={{ scaleX: progress }} className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-saffron" />
       <SkyNav parent={parent} onParent={pickParent} />
+      {elders && Object.keys(kinds).length === elders.length && !Object.values(kinds).includes(parent) && (
+        <p className="fixed top-[76px] right-6 z-50 max-w-[260px] rounded-[14px] border border-[var(--k-line-strong)] bg-paper/95 px-3.5 py-2.5 text-[12px] leading-snug text-muted shadow-[var(--shadow-lift)] backdrop-blur">
+          There&apos;s no {parent === "appa" ? "Appa" : "Amma"} profile on this server yet. Add one in the app with <b className="text-ink">Add a parent</b>.
+        </p>
+      )}
       <SkyHero parent={parent} />
       <BuiltWith />
       <AboutBento />
