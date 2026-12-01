@@ -17,13 +17,22 @@ async function callingAppointment(elderId: string, appointmentId: string) {
 
 const base = { elder_id: z.string().describe("elder_id from your instructions"), appointment_id: z.string().describe("appointment_id from your instructions") };
 
-const confirmShape = { ...base, slot_local_iso: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/).describe("The agreed slot, local time, e.g. 2026-12-03T10:30"), notes: z.string().max(200).optional().describe("e.g. 'bring old reports', token number") };
+const confirmShape = {
+  ...base,
+  slot_local_iso: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/).describe("The agreed slot, local time, e.g. 2026-12-03T10:30"),
+  booking_ref: z.string().max(40).optional().describe("Booking reference or token number, if they gave one"),
+  arrive_by: z.string().max(40).optional().describe("Reporting time they asked for, e.g. '10:15 am'"),
+  fee: z.string().max(60).optional().describe("Consultation fee and how to pay, e.g. '₹500, UPI or cash'"),
+  bring: z.string().max(120).optional().describe("What she should bring or do, e.g. 'old prescription and sugar reports; come fasting'"),
+  spoke_with: z.string().max(40).optional().describe("Name of the person at the front desk"),
+  notes: z.string().max(200).optional().describe("Anything else worth telling the family"),
+};
 const confirm: ToolSpec<z.infer<z.ZodObject<typeof confirmShape>>> = {
   name: "confirm_appointment", tier: "T2",
   label: (a) => `🏥 Clinic confirmed ${a.slot_local_iso.replace("T", " ")}`,
   run: async (a, { elder }) => {
     await callingAppointment(elder.elderId, a.appointment_id);
-    const appt = await confirmAppointment(elder, a.appointment_id, a.slot_local_iso, a.notes);
+    const appt = await confirmAppointment(elder, a.appointment_id, a.slot_local_iso, a.notes, { bookingRef: a.booking_ref, arriveBy: a.arrive_by, fee: a.fee, bring: a.bring, spokeWith: a.spoke_with });
     return { ok: true, booked_for: appt.slotSpoken };
   },
 };

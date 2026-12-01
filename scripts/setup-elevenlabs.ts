@@ -415,18 +415,31 @@ async function main() {
     conversation: { max_duration_seconds: 240 },
   });
 
-  // Clinic-calling agent (P2-14): English, its own narrow MCP door.
+  // Clinic-calling agent (P2-14): its own narrow MCP door. Nishant on the natural v4 model, so it sounds like a
+  // courteous person at a front desk rather than a robot; switches to Hindi or Kannada if the receptionist does.
   const clinicPrompt = extractFenced(read("agent/kaiseho-clinic.prompt.md"));
-  await upsertAgent("ELEVENLABS_CLINIC_AGENT_ID", "kaiseho-clinic", {
+  const CLINIC_VOICE = env.ELEVENLABS_CLINIC_VOICE_ID || "nA3lV1dWW9pBPUzJWMkF"; // Nishant
+  const clinicFirst = "Hello, good {{part_of_day}}! This is KaiseHo's AI assistant, calling for {{patient_name}}, a patient of {{doctor}}. Am I speaking with {{clinic_name}}?";
+  const clinicConfig = (tts: string) => ({
     agent: {
-      first_message: "Hello, I'm an AI assistant calling from KaiseHo on behalf of {{patient_name}}, a patient of {{doctor}}. Could I book a follow-up appointment, please?",
+      first_message: clinicFirst,
       language: "en",
-      prompt: { prompt: clinicPrompt, llm: LLM, mcp_server_ids: [clinicMcp] },
-      dynamic_variables: { dynamic_variable_placeholders: { appointment_id: "appt_test", elder_id: "eld_lakshmi", patient_name: "Lakshmi", doctor: "Dr. Rao", clinic_name: "Rao Clinic, Mysuru", preferred_time: "Thursday morning", reason: "a follow-up visit", today_local: "Monday", suggested_slot: "2026-12-03T10:30" } },
+      prompt: { prompt: clinicPrompt, llm: LLM, mcp_server_ids: [clinicMcp], built_in_tools: { end_call: sys("end_call"), language_detection: sys("language_detection") } },
+      dynamic_variables: { dynamic_variable_placeholders: { appointment_id: "appt_test", elder_id: "eld_lakshmi", patient_name: "Lakshmi", doctor: "Dr. Rao", clinic_name: "Rao Clinic, Mysuru", preferred_time: "Thursday morning", reason: "a follow-up visit", today_local: "Monday", suggested_slot: "2026-12-03T10:30", part_of_day: "morning" } },
     },
-    tts: { voice_id: voice, model_id: "eleven_flash_v2" },
-    conversation: { max_duration_seconds: 180 },
+    language_presets: Object.fromEntries(["hi", "kn"].map((l) => [l, { overrides: { agent: { first_message: clinicFirst, language: l } } }])),
+    // Slightly lower stability = more natural intonation; a touch slower than default for a clear phone line.
+    tts: { voice_id: CLINIC_VOICE, model_id: tts, stability: 0.42, similarity_boost: 0.8, speed: 0.96 },
+    conversation: { max_duration_seconds: 300 },
+    turn: { turn_timeout: 12, turn_eagerness: "normal" },
   });
+  try {
+    await upsertAgent("ELEVENLABS_CLINIC_AGENT_ID", "kaiseho-clinic", clinicConfig(TEAM_TTS));
+  } catch {
+    console.log(`  (kaiseho-clinic: ${TEAM_TTS} rejected, retrying with eleven_flash_v2_5)`);
+    await upsertAgent("ELEVENLABS_CLINIC_AGENT_ID", "kaiseho-clinic", clinicConfig("eleven_flash_v2_5"));
+  }
+  console.log("✓ Clinic agent: Nishant voice, natural front-desk manner; English, Hindi or Kannada");
 
   // Errands agent: phones her saved shops through its own narrow door (docs/errands.md).
   const errandPrompt = extractFenced(read("agent/kaiseho-errands.prompt.md"));

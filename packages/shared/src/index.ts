@@ -394,6 +394,8 @@ export interface Appointment {
   slotLocalIso?: string;
   slotSpoken?: string;
   notes?: string;
+  /** What the front desk told the clinic agent, for the family: reference, reporting time, fee, what to bring, who confirmed. */
+  details?: { bookingRef?: string; arriveBy?: string; fee?: string; bring?: string; spokeWith?: string };
   requestedBy: string; // "elder" | "family:<memberId>"
   mode?: "live" | "simulated";
   createdAt: string;

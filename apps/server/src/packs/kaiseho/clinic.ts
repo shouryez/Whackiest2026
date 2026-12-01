@@ -16,6 +16,12 @@ import { createAlert } from "./alerts";
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const HINDI_DAYS: Record<string, number> = { ravivar: 0, somvar: 1, mangalvar: 2, budhvar: 3, guruvar: 4, shukravar: 5, shanivar: 6 };
 
+/** "morning" / "afternoon" / "evening" at the clinic's (her) local time, for a natural greeting. */
+export function partOfDay(tz = "Asia/Kolkata", now = new Date()): string {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(now));
+  return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
+}
+
 export function spokenSlot(iso: string, tz = "Asia/Kolkata"): string {
   const d = new Date(`${iso.slice(0, 16)}:00+05:30`);
   return new Intl.DateTimeFormat("en-IN", { timeZone: tz, weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(d);
@@ -64,6 +70,7 @@ export async function callClinic(elder: Elder, appt: Appointment, opts: { simula
           appointment_id: appt.appointmentId, elder_id: elder.elderId, patient_name: elder.name, doctor: appt.doctor,
           clinic_name: appt.clinicName, preferred_time: appt.preferred, reason: "a follow-up visit", today_local: spokenSlot(`${localDate(elder.tz)}T09:00`).split(",")[0],
           suggested_slot: suggestSlot(appt.preferred, elder.tz),
+          part_of_day: partOfDay(elder.tz),
         },
       });
     } catch (err) {
@@ -78,18 +85,20 @@ export async function callClinic(elder: Elder, appt: Appointment, opts: { simula
   return appt;
 }
 
-export async function confirmAppointment(elder: Elder, appointmentId: string, slotLocalIso: string, notes?: string): Promise<Appointment> {
+export async function confirmAppointment(elder: Elder, appointmentId: string, slotLocalIso: string, notes?: string, details?: Appointment["details"]): Promise<Appointment> {
   const repo = getRepo();
   const appt = await repo.getAppointment(elder.elderId, appointmentId);
   if (!appt) throw new Error("unknown appointment");
   if (appt.status === "confirmed") return appt; // idempotent
   appt.status = "confirmed"; appt.slotLocalIso = slotLocalIso.slice(0, 16); appt.slotSpoken = spokenSlot(appt.slotLocalIso, elder.tz);
   appt.notes = [appt.notes, notes].filter(Boolean).join(" · ").slice(0, 300) || undefined; appt.updatedAt = nowIso();
+  const d = Object.fromEntries(Object.entries(details ?? {}).filter(([, v]) => typeof v === "string" && v.trim()).map(([k, v]) => [k, (v as string).trim()])) as NonNullable<Appointment["details"]>;
+  if (Object.keys(d).length) appt.details = d;
   await repo.putAppointment(appt);
 
   // The elder hears it in her next check-in call; the day-of call reminds her.
   await repo.putMessage({ elderId: elder.elderId, messageId: newId("msg"), direction: "to_elder", fromName: "KaiseHo",
-    text: `Your appointment with ${appt.doctor} at ${appt.clinicName} is booked for ${appt.slotSpoken}.`, delivered: false, createdAt: nowIso() });
+    text: `Your appointment with ${appt.doctor} at ${appt.clinicName} is booked for ${appt.slotSpoken}.${d.arriveBy ? ` Please reach by ${d.arriveBy}.` : ""}${d.bring ? ` Please take: ${d.bring}.` : ""}`, delivered: false, createdAt: nowIso() });
   await repo.putMemory({ elderId: elder.elderId, memoryId: newId("mem"), type: "event", text: `Appointment with ${appt.doctor} on ${appt.slotSpoken}`,
     importance: 4, private: false, followUpAfter: appt.slotLocalIso.slice(0, 10), followUpDone: false, source: "tool", lastMentionedAt: nowIso(), createdAt: nowIso() });
 
@@ -97,7 +106,13 @@ export async function confirmAppointment(elder: Elder, appointmentId: string, sl
   const calButtons = await onAppointmentConfirmed(elder, appt).catch(() => undefined);
   await createAlert({ elder, severity: "info", type: "appointment", title: `Appointment booked: ${appt.slotSpoken}`,
     body: `KaiseHo called ${appt.clinicName} and booked ${elder.preferredName}'s ${appt.reason} with ${appt.doctor} for ${appt.slotSpoken}. She'll be told in her next call.`,
-    data: { appointmentId: appt.appointmentId }, telegramLines: ["📅 Tap below to add it to your calendar, or plan to go with her."], buttons: calButtons });
+    data: { appointmentId: appt.appointmentId },
+    telegramLines: [
+      ...(d.arriveBy ? [`🕘 Reach by: ${d.arriveBy}`] : []), ...(d.bookingRef ? [`🎫 Booking ref: ${d.bookingRef}`] : []), ...(d.fee ? [`💳 Fee: ${d.fee}`] : []),
+      ...(d.bring ? [`📎 Bring: ${d.bring}`] : []), ...(d.spokeWith ? [`☎️ Confirmed by ${d.spokeWith} at the front desk`] : []),
+      "📅 Tap below to add it to your calendar, or plan to go with her.",
+    ],
+    buttons: calButtons });
   emit("appointment.updated", elder.familyId, { appointment: appt, label: `✅ ${appt.clinicName} confirmed ${appt.slotSpoken}` }, elder.elderId);
   return appt;
 }
