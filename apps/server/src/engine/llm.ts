@@ -141,21 +141,33 @@ async function callOpenRouter(system: string, messages: ChatMsg[], timeoutMs: nu
     headers: { authorization: `Bearer ${env.OPENROUTER_API_KEY}`, "content-type": "application/json", "x-title": "KaiseHo" },
     body: JSON.stringify({
       model: env.OPENROUTER_MODEL, messages: msgs, temperature: opts.json ? 0.2 : 0.4, max_tokens: opts.json ? 4096 : 1200,
+      // "Thinking" models can spend the whole token budget on hidden reasoning and return an empty reply; we want the answer.
+      reasoning: { enabled: false },
       ...(opts.json ? { response_format: { type: "json_object" } } : {}),
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`LLM ${res.status} (openrouter): ${(await res.text()).slice(0, 200)}`);
-  const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  return body.choices?.[0]?.message?.content ?? "";
+  const body = (await res.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
+  const content = body.choices?.[0]?.message?.content ?? "";
+  if (!content.trim()) throw new Error(`LLM empty reply (openrouter, finish: ${body.choices?.[0]?.finish_reason ?? "?"})`);
+  return content;
 }
+
+/** When the main provider refuses the server's region (Gemini in Hong Kong), skip it for a while instead of retrying every call. */
+let primaryBlockedUntil = 0;
 
 /** Try the main provider; if it fails (quota, region, outage) and OpenRouter is set, use it instead. */
 async function withFallback(primary: (() => Promise<string>) | null, fallback: () => Promise<string>): Promise<string> {
-  if (primary && !llmCoolingDown()) {
+  if (primary && !llmCoolingDown() && Date.now() >= primaryBlockedUntil) {
     try { return await primary(); } catch (err) {
+      const msg = (err as Error).message;
+      if (/location is not supported|not available in your region/i.test(msg)) {
+        primaryBlockedUntil = Date.now() + 6 * 3600_000;
+        console.warn("[llm] main provider doesn't serve this server's region; using OpenRouter for the next 6 hours");
+      }
       if (!openRouterEnabled() || (err as Error).name === "TimeoutError") throw err;
-      console.warn(`[llm] main provider failed (${(err as Error).message.slice(0, 90)}); using OpenRouter`);
+      console.warn(`[llm] main provider failed (${msg.slice(0, 90)}); using OpenRouter`);
     }
   }
   if (!openRouterEnabled()) throw new Error("no LLM available");
