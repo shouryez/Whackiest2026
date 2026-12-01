@@ -25,6 +25,7 @@ import { DEMO, seedDemo } from "./packs/kaiseho/seed";
 import { getRepo } from "./repo";
 import { SqliteRepo } from "./repo/sqliteRepo";
 import { watchApi, watchWebhook } from "./routes/watch";
+import { chatApi } from "./routes/chat";
 import { readAudio } from "./engine/tts";
 import { startDigestTicker } from "./packs/kaiseho/digest";
 import { initJobs } from "./packs/kaiseho/jobs";
@@ -177,6 +178,7 @@ app.use("/api/*", cors({ origin: (o) => o ?? "*", allowHeaders: ["Authorization"
 app.use("/api/*", async (c, next) => (c.req.method === "OPTIONS" ? next() : familyAuth(c, next)));
 app.route("/api", api);
 app.route("/api", watchApi);
+app.route("/api", chatApi);
 
 app.notFound((c) => c.json({ error: "not found" }, 404));
 app.onError((err, c) => {

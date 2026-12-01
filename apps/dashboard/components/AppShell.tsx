@@ -12,6 +12,7 @@ import { timeAgo } from "@/lib/format";
 import { useApi, useLive } from "@/lib/live";
 import { AmmaPortrait } from "./AmmaPortrait";
 import { cx } from "./ui";
+import { AskChat } from "@/components/AskChat";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; hint?: string };
 export const NAV: { group: string; items: NavItem[] }[] = [
@@ -435,6 +436,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <AlertsDrawer open={drawer} onClose={() => setDrawer(false)} />
+      <AskChat />
     </div>
   );
 }
