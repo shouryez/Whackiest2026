@@ -62,8 +62,25 @@ export const connect_family: AgentTool<typeof connectShape> = {
       if (!a.elder_consented && !a.emergency) throw new ToolRejected("she hasn't said yes", "ask: 'Shall I get them on the line now?' and retry with elder_consented=true");
       const call = await ensureCall(elder.elderId, a.call_id);
       const members = await getRepo().listMembers(elder.familyId);
-      const m = members.find((x) => x.role === a.who) ?? members.find((x) => x.role === "primary");
-      if (!m?.phone) throw new ToolRejected("no phone saved for them", "tell her you'll message them instead (send_family_message)");
+      const requested = members.find((x) => x.role === a.who) ?? members.find((x) => x.role === "primary");
+      if (!requested?.phone) throw new ToolRejected("no phone saved for them", "tell her you'll message them instead (send_family_message)");
+      let m = requested;
+      // Normal calls respect who's busy (set on Telegram). Emergencies skip this and ring straight away.
+      if (!a.emergency) {
+        const { pickReachable, clock } = await import("../availability");
+        const pick = pickReachable(members, requested);
+        if (!pick.target) {
+          const until = pick.busyUntil ? ` until ${clock(pick.busyUntil, elder.tz)}` : "";
+          const chatR = requested.telegramChatId ?? (requested.role === "primary" ? env.TELEGRAM_DEMO_CHAT_ID : undefined);
+          if (chatR) await sendTelegramMsg(chatR, card({ icon: "💛", title: `${elder.preferredName} wanted to talk to you`, sub: `You're marked busy${until}. Call her when you're free.`, quote: a.reason }),
+            [[{ text: `📞 Call ${elder.preferredName}`, callback_data: `ca:${elder.elderId}` }, { text: "🤝 Connect me", callback_data: `lc:${elder.elderId}` }]]);
+          if (pick.alternative) {
+            return { ok: false, busy: requested.name, alternative: pick.alternative.name, say: `Say kindly: "${requested.name} is busy right now${until}, I've told ${requested.name} you'd like to talk. ${pick.alternative.name} is free, shall I connect you to ${pick.alternative.name}?" Only if she says yes, call connect_family again with who=${pick.alternative.role} and elder_consented=true.` };
+          }
+          return { ok: false, busy: requested.name, say: `Say kindly: "${requested.name} is busy right now${until}. I've let ${requested.name} know you'd like to talk, so expect a call soon." Then keep her company for a little while.` };
+        }
+        m = pick.target;
+      }
       const chat = m.telegramChatId ?? (m.role === "primary" ? env.TELEGRAM_DEMO_CHAT_ID : undefined);
       if (chat) await sendTelegramMsg(chat, card({ icon: "📞", title: `Pick up: KaiseHo is connecting you to ${elder.preferredName}`, sub: a.emergency ? "Emergency · now" : "She asked for you · now", quote: a.reason, note: `The call comes from KaiseHo's number (${env.TWILIO_PHONE_NUMBER ?? "the KaiseHo line"}).` }));
       if (call.callSid) {

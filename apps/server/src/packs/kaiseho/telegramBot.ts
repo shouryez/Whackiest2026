@@ -57,6 +57,9 @@ export const BOT_COMMANDS = [
   { command: "auto", description: "Automations: heat watch, BP watch, calendar…" },
   { command: "away", description: "Pause calls (travelling / staying with you)" },
   { command: "digest", description: "This week's audio digest" },
+  { command: "free", description: "I'm free: KaiseHo can connect her to me" },
+  { command: "busy", description: "I'm busy (e.g. /busy 2h or /busy today)" },
+  { command: "status", description: "Who in the family is free right now" },
   { command: "help", description: "Everything I can do" },
 ];
 
@@ -109,6 +112,30 @@ async function ctxFor(chatId: string, elderId?: string): Promise<Ctx | null> {
 }
 
 // ---------------------------------------------------------------- cards
+
+/** "Who's free" card: your status, everyone else's, and one-tap buttons. Emergencies always ring regardless. */
+async function availabilityCard(ctx: Ctx): Promise<{ html: string; buttons: InlineButton[][] }> {
+  const av = await import("./availability");
+  const repo = getRepo();
+  const members = (await repo.listMembers(ctx.elder.familyId)).filter((m) => m.role === "primary" || m.role === "secondary");
+  const n = ctx.elder.preferredName;
+  const line = (m: Member) => {
+    const s = av.statusOf(m);
+    const who = m.memberId === ctx.me.memberId ? `<b>${esc(m.name)} (you)</b>` : esc(m.name);
+    return s.status === "free" ? `🟢 ${who}: free until ${av.clock(s.until!, ctx.elder.tz)}` : s.status === "busy" ? `🔴 ${who}: busy until ${av.clock(s.until!, ctx.elder.tz)}` : `⚪ ${who}: not set`;
+  };
+  const html = [
+    `📞 <b>Who can talk to ${esc(n)} right now</b>`,
+    ...members.map(line),
+    "",
+    `<i>If ${esc(n)} asks for someone who's busy, KaiseHo offers someone free instead and tells the busy person to call back. In an emergency everyone is rung, whatever their status.</i>`,
+  ].join("\n");
+  const id = ctx.elder.elderId;
+  return { html, buttons: [
+    [{ text: "🟢 I'm free now", callback_data: `av:${id}:free` }, { text: "🔴 Busy 1 hour", callback_data: `av:${id}:busy1h` }],
+    [{ text: "🔴 Busy 2 hours", callback_data: `av:${id}:busy2h` }, { text: "🌙 Busy today", callback_data: `av:${id}:busytoday` }],
+  ] };
+}
 
 export async function todayCard(elder: Elder): Promise<{ html: string; buttons: InlineButton[][] }> {
   const repo = getRepo();
@@ -595,6 +622,16 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
   }
 
   switch (cmd) {
+    case "free": case "busy": case "status": {
+      const av = await import("./availability");
+      if (cmd !== "status") {
+        const choice: import("./availability").AvailabilityChoice = cmd === "free" ? "free" : /today|day|tonight/i.test(arg ?? "") ? "busytoday" : /2/.test(arg ?? "") ? "busy2h" : "busy1h";
+        ctx.me = await av.setAvailability(ctx.me, choice, ctx.elder.tz);
+      }
+      const c = await availabilityCard(ctx);
+      await send(chatId, c.html, c.buttons);
+      return;
+    }
     case "today": { const c = await todayCard(ctx.elder); await send(chatId, c.html, c.buttons); return; }
     case "needs": case "list": { const c = await needsCard(ctx.elder, ctx.me); await send(chatId, c.html, c.buttons); return; }
     case "meds": { const c = await medsCard(ctx.elder); await send(chatId, c.html, c.buttons); return; }
@@ -702,6 +739,15 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>): Prom
     const pressedHtml = sentHtml.get(`${chatId}:${msgId}`) ?? (alert ? alertHtml.get(alert.alertId) : undefined) ?? esc(cb.message?.text ?? "");
 
     switch (action) {
+      case "av": {
+        const av = await import("./availability");
+        const choice = (["free", "busy1h", "busy2h", "busytoday"] as const).find((x) => x === a2);
+        if (choice) ctx.me = await av.setAvailability(me, choice, elder.tz);
+        const c = await availabilityCard(ctx);
+        if (msgId) await edit(chatId, msgId, c.html, c.buttons); else await send(chatId, c.html, c.buttons);
+        await answerCallback(cb.id, choice === "free" ? "You're free: KaiseHo can connect her to you" : choice ? "Marked busy: KaiseHo won't ring you (except emergencies)" : "");
+        return;
+      }
       case "ack": {
         if (!alert) break;
         if (alert.status !== "open") { await answerCallback(cb.id, `Already handled by ${alert.ackedBy?.replace("family:mem_", "") ?? "the family"} ✓`); return; }

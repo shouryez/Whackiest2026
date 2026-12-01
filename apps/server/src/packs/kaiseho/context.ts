@@ -140,6 +140,7 @@ export async function buildContext(
         ? `${(GREETING[elder.primaryLanguage] ?? GREETING.en)(elder.preferredName, primary?.name ?? "your family").split(/[,،]/)[0]}! KaiseHo here. Is everything all right, or can I do something for you?`
         : genderGreeting((GREETING[elder.primaryLanguage] ?? GREETING.en)(elder.preferredName, primary?.name ?? "your family"), elder),
     gender_note: genderNote(elder),
+    family_availability: await (await import("./availability")).availabilityNote(elder),
     agent_team: "Sehat Didi (health worries, symptoms, stroke check), Chaukidar (suspicious calls, scams, OTP/KYC), Munshi ji (bills, pension, bank, paperwork, shop orders)",
     privacy_note: privateTopics.length ? `She asked to keep some ${[...new Set(privateTopics)].join("/")} topics private. Never bring them up or share them.` : "none",
   };

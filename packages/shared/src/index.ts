@@ -73,6 +73,8 @@ export interface Member {
   role: "primary" | "secondary" | "neighbour" | "grandchild";
   alertLevels: Severity[];
   language: Lang;
+  /** Set from Telegram (🟢 free / 🔴 busy). Always expires; emergencies ignore it. */
+  availability?: { status: "free" | "busy"; until: string; setAt: string };
 }
 
 export interface Elder {
