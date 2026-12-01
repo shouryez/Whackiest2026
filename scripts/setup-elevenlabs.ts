@@ -155,7 +155,7 @@ async function ensureMcp(envKey: string, name: string, path: string, token: stri
 // ---------- 3. agents ----------
 const CALLER_PLACEHOLDERS = {
   elder_id: "eld_lakshmi", call_id: "call_browser_test", preferred_name: "Amma", elder_name: "Lakshmi", language: "Hindi",
-  family_contact_name: "Ravi", call_reason: "daily", local_time: "9:00 AM, Tuesday",
+  family_contact_name: "Ravi", call_reason: "daily", local_time: "9:00 AM, Tuesday", gender_note: "Amma is a woman: use feminine grammar where a language needs it (Hindi: \"aap kaisi hain\").",
   meds_today: "Metformin 500 mg after breakfast; Metformin 500 mg after dinner",
   med_ids: '{"Metformin 500 mg|morning":"med_metformin","Metformin 500 mg|night":"med_metformin"}',
   follow_ups: "Knee pain after climbing the temple stairs; Kamala aunty's cataract surgery on Friday",

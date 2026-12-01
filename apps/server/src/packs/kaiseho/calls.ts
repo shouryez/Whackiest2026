@@ -16,6 +16,8 @@ import { styleOverrides } from "./callStyle";
  */
 export async function callElder(elder: Elder, reason: string, extras: Record<string, string> = {}, attempt = 1, opts: { simulated?: boolean } = {}) {
   // Consent first: until the elder says yes, the only call allowed is the consent (welcome) call.
+  // "Call now" / a quick test on a new parent simply becomes that welcome call; anything else waits.
+  if (elder.status === "pending_consent" && ["daily", "checkin", "quicktest", "callback"].includes(reason)) reason = "consent";
   if (elder.status === "pending_consent" && reason !== "consent") throw new Error(`${elder.preferredName} hasn't consented yet: make the welcome call first`);
   if ((elder.status === "paused" || elder.status === "stopped") && reason === "daily") throw new Error(`calls are ${elder.status} for ${elder.preferredName}`);
   return startCall({
