@@ -18,8 +18,12 @@ function tripBreaker(err: Error): void {
   }
 }
 
+/** OpenRouter is configured as a fallback (see callOpenRouter). */
+export const openRouterEnabled = (): boolean => Boolean(env.OPENROUTER_API_KEY);
+
 export function llmEnabled(): boolean {
-  if (llmCoolingDown()) return false;
+  if (llmCoolingDown()) return openRouterEnabled();
+  if (openRouterEnabled()) return true;
   if (env.LLM_PROVIDER === "anthropic") return Boolean(env.ANTHROPIC_API_KEY);
   if (env.LLM_PROVIDER === "bedrock") return Boolean(env.BEDROCK_MODEL_ID);
   if (env.LLM_PROVIDER === "gemini") return Boolean(env.GEMINI_API_KEY);
@@ -90,7 +94,7 @@ async function callGeminiModel(m: string, system: string, user: string, timeoutM
     const text = await res.text();
     if (res.status === 429 && /quota|RESOURCE_EXHAUSTED/i.test(text)) {
       // Daily quota: skip this model until Google says it resets (fallback 10 min for per-minute limits).
-      const secs = Number(text.match(/"retryDelay":s*"(d+)(?:.d+)?s"/)?.[1] ?? 600);
+      const secs = Number(text.match(/"retryDelay":\s*"(\d+)(?:\.\d+)?s"/)?.[1] ?? 600);
       spentUntil.set(m, Date.now() + Math.max(60, secs) * 1000);
     }
     throw new Error(`LLM ${res.status} (${m}): ${text.slice(0, 200)}`);
@@ -120,6 +124,52 @@ async function callAnthropic(system: string, user: string, timeoutMs: number): P
   return body.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
 }
 
+// ---------- OpenRouter fallback ----------
+type ChatMsg = { role: "user" | "assistant"; content: string };
+
+/** OpenRouter's OpenAI-compatible API. Its servers call the model, so a region Gemini refuses (e.g. Hong Kong) still works. */
+async function callOpenRouter(system: string, messages: ChatMsg[], timeoutMs: number, opts: { json?: boolean; image?: ImageInput } = {}): Promise<string> {
+  const msgs: Record<string, unknown>[] = [{ role: "system", content: system }];
+  messages.forEach((m, i) => {
+    const last = i === messages.length - 1;
+    msgs.push(last && opts.image && m.role === "user"
+      ? { role: "user", content: [{ type: "image_url", image_url: { url: `data:${opts.image.mediaType};base64,${opts.image.base64}` } }, { type: "text", text: m.content }] }
+      : { role: m.role, content: m.content });
+  });
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.OPENROUTER_API_KEY}`, "content-type": "application/json", "x-title": "KaiseHo" },
+    body: JSON.stringify({
+      model: env.OPENROUTER_MODEL, messages: msgs, temperature: opts.json ? 0.2 : 0.4, max_tokens: opts.json ? 4096 : 1200,
+      ...(opts.json ? { response_format: { type: "json_object" } } : {}),
+    }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`LLM ${res.status} (openrouter): ${(await res.text()).slice(0, 200)}`);
+  const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  return body.choices?.[0]?.message?.content ?? "";
+}
+
+/** Try the main provider; if it fails (quota, region, outage) and OpenRouter is set, use it instead. */
+async function withFallback(primary: (() => Promise<string>) | null, fallback: () => Promise<string>): Promise<string> {
+  if (primary && !llmCoolingDown()) {
+    try { return await primary(); } catch (err) {
+      if (!openRouterEnabled() || (err as Error).name === "TimeoutError") throw err;
+      console.warn(`[llm] main provider failed (${(err as Error).message.slice(0, 90)}); using OpenRouter`);
+    }
+  }
+  if (!openRouterEnabled()) throw new Error("no LLM available");
+  return fallback();
+}
+
+/** The configured main provider, or null when it has no key (then OpenRouter alone is used). */
+function primaryText(system: string, user: string, timeoutMs: number): (() => Promise<string>) | null {
+  if (env.LLM_PROVIDER === "bedrock" && env.BEDROCK_MODEL_ID) return () => callBedrock(system, user, timeoutMs);
+  if (env.LLM_PROVIDER === "gemini" && env.GEMINI_API_KEY) return () => callGemini(system, user, timeoutMs);
+  if (env.LLM_PROVIDER === "anthropic" && env.ANTHROPIC_API_KEY) return () => callAnthropic(system, user, timeoutMs);
+  return null;
+}
+
 /** Some models write null for "not present"; our schemas treat missing as optional. */
 function stripNulls(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(stripNulls);
@@ -144,8 +194,8 @@ export async function llmJson<T>(opts: {
   const system = `${opts.system}\nReply with ONE JSON object only. No prose, no code fences.`;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const call = env.LLM_PROVIDER === "bedrock" ? callBedrock : env.LLM_PROVIDER === "gemini" ? callGemini : callAnthropic;
-      const text = await call(system, opts.user, opts.timeoutMs ?? 20000);
+      const t = opts.timeoutMs ?? 20000;
+      const text = await withFallback(primaryText(system, opts.user, t), () => callOpenRouter(system, [{ role: "user", content: opts.user }], t, { json: true }));
       const parsed = opts.schema.safeParse(stripNulls(extractJson(text)));
       if (parsed.success) return parsed.data;
       console.warn("[llm] schema mismatch", parsed.error.issues.slice(0, 3));
@@ -216,9 +266,11 @@ async function visionBedrock(system: string, user: string, img: ImageInput, time
 export async function llmVisionJson<T>(opts: { system: string; user: string; image: ImageInput; schema: z.ZodType<T>; timeoutMs?: number }): Promise<T | null> {
   if (!llmEnabled()) return null;
   const system = `${opts.system}\nReply with ONE JSON object only. No prose, no code fences.`;
-  const call = env.LLM_PROVIDER === "bedrock" ? visionBedrock : env.LLM_PROVIDER === "gemini"
-    ? (s: string, u: string, img: ImageInput, t: number) => callGemini(s, u, t, img, env.LLM_VISION_MODEL)
-    : visionAnthropic;
+  const primary = env.LLM_PROVIDER === "bedrock" && env.BEDROCK_MODEL_ID ? visionBedrock
+    : env.LLM_PROVIDER === "gemini" && env.GEMINI_API_KEY ? (s: string, u: string, img: ImageInput, t: number) => callGemini(s, u, t, img, env.LLM_VISION_MODEL)
+    : env.LLM_PROVIDER === "anthropic" && env.ANTHROPIC_API_KEY ? visionAnthropic : null;
+  const call = (s: string, u: string, img: ImageInput, t: number) =>
+    withFallback(primary ? () => primary(s, u, img, t) : null, () => callOpenRouter(s, [{ role: "user", content: u }], t, { json: true, image: img }));
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const parsed = opts.schema.safeParse(stripNulls(extractJson(await call(system, opts.user, opts.image, opts.timeoutMs ?? 45000))));
@@ -230,4 +282,64 @@ export async function llmVisionJson<T>(opts: { system: string; user: string; ima
     }
   }
   return null;
+}
+
+// ---------- multi-turn chat (the family's "Ask about her" chatbot) ----------
+async function chatGemini(system: string, messages: ChatMsg[], timeoutMs: number): Promise<string> {
+  const models = [...new Set([env.LLM_MODEL ?? GEMINI_FALLBACKS[0], ...GEMINI_FALLBACKS])].filter((m) => (spentUntil.get(m) ?? 0) <= Date.now());
+  let lastErr: Error = new Error("LLM 429: quota used up on every Gemini model");
+  for (const m of models) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": env.GEMINI_API_KEY!, "content-type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: messages.map((x) => ({ role: x.role === "assistant" ? "model" : "user", parts: [{ text: x.content }] })),
+        generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.ok) {
+      const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      return (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
+    }
+    const text = await res.text();
+    lastErr = new Error(`LLM ${res.status} (${m}): ${text.slice(0, 200)}`);
+    if (res.status === 429 && /quota|RESOURCE_EXHAUSTED/i.test(text)) {
+      spentUntil.set(m, Date.now() + Math.max(60, Number(text.match(/"retryDelay":\s*"(\d+)/)?.[1] ?? 600)) * 1000);
+      continue;
+    }
+    if ([404, 500, 503].includes(res.status)) continue;
+    throw lastErr; // e.g. 400 "User location is not supported": no other Gemini model will help
+  }
+  throw lastErr;
+}
+
+async function chatAnthropic(system: string, messages: ChatMsg[], timeoutMs: number): Promise<string> {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: env.LLM_MODEL ?? "claude-haiku-5-5", max_tokens: 1200, system, messages }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const body = (await res.json()) as { content: { type: string; text?: string }[] };
+  return body.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+}
+
+/** A plain-text reply to a conversation, or null when no AI is reachable (callers fall back to rules). */
+export async function llmChat(opts: { system: string; messages: ChatMsg[]; timeoutMs?: number }): Promise<string | null> {
+  if (!llmEnabled()) return null;
+  const t = opts.timeoutMs ?? 30000;
+  const primary = env.LLM_PROVIDER === "gemini" && env.GEMINI_API_KEY ? () => chatGemini(opts.system, opts.messages, t)
+    : env.LLM_PROVIDER === "anthropic" && env.ANTHROPIC_API_KEY ? () => chatAnthropic(opts.system, opts.messages, t)
+    : null;
+  try {
+    const text = (await withFallback(primary, () => callOpenRouter(opts.system, opts.messages, t))).trim();
+    return text || null;
+  } catch (err) {
+    console.warn("[llm chat]", (err as Error).message.slice(0, 160));
+    tripBreaker(err as Error);
+    return null;
+  }
 }

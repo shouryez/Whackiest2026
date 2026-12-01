@@ -83,6 +83,9 @@ const EnvSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   LLM_MODEL: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
+  /** OpenRouter (OpenAI-compatible gateway): automatic fallback when the main provider fails, e.g. Gemini isn't offered in the server's region. */
+  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_MODEL: z.string().default("google/gemini-2.5-flash"),
 
   /** Local scheduler (setTimeout/interval) for daily calls, reminders, callbacks, retries. Off in demo by default. */
   ENABLE_DAILY_CALLS: bool.default("false"),
