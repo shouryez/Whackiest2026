@@ -154,7 +154,7 @@ export function AskChat() {
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(text); } }}
               placeholder={`Ask about ${n}…`}
-              className="max-h-28 min-h-[24px] flex-1 resize-none bg-transparent py-1 text-[14px] outline-none placeholder:text-faint"
+              className="max-h-28 min-h-[24px] flex-1 resize-none bg-transparent py-1 text-[14px] !outline-none focus:!outline-none focus-visible:!outline-none focus:ring-0 placeholder:text-faint"
             />
             <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="grid size-9 shrink-0 place-items-center rounded-full bg-saffron text-on-saffron transition disabled:opacity-40"><ArrowUp className="size-4.5" /></button>
           </div>
