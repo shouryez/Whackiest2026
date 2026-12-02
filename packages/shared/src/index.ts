@@ -506,6 +506,8 @@ export interface Errand {
   approvalReminders?: number;
   /** She asked for it, nobody approved in time: tell her kindly in her next call (then true). */
   elderToldExpired?: boolean;
+  /** Telegram messages showing this errand's transcript: the bot deletes them after TRANSCRIPT_RETENTION_HOURS. */
+  transcriptMessages?: { chatId: string; messageId: number; sentAt: string }[];
   /** Repairs: what she said when asked "is it working now?". */
   repairFixed?: boolean;
   /** The Telegram/dashboard cards for this errand, so every copy updates live. */
