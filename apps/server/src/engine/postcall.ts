@@ -51,6 +51,20 @@ export async function handleElevenLabsWebhook(raw: string, signature: string | u
     parsed.type === "post_call_transcription" || parsed.type === "transcript" ? hooks.onTranscript(parsed)
     : parsed.type === "call_initiation_failure" ? hooks.onInitiationFailure(parsed)
     : Promise.resolve(); // post_call_audio etc. are ignored on purpose (no audio stored)
-  job.catch((err) => console.error("[postcall]", err));
+  // Once our copy is saved (redacted, purged after TRANSCRIPT_RETENTION_HOURS), the provider's copy goes.
+  job.then(() => forgetAtProvider(parsed.data.conversation_id)).catch((err) => console.error("[postcall]", err));
   return { status: 200, body: { ok: true } };
+}
+
+/** Delete the conversation (transcript, audio, analysis) from ElevenLabs. Best effort; their 1-day retention is the safety net. */
+export async function forgetAtProvider(conversationId: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+  if (!env.ELEVENLABS_FORGET_CONVERSATIONS || !env.ELEVENLABS_API_KEY || !/^[\w-]{8,}$/.test(conversationId) || /^(sim|demo)_/.test(conversationId)) return false;
+  try {
+    const r = await fetcher(`https://api.elevenlabs.io/v1/convai/conversations/${conversationId}`, { method: "DELETE", headers: { "xi-api-key": env.ELEVENLABS_API_KEY } });
+    if (r.ok || r.status === 404) { console.log(`[privacy] deleted conversation ${conversationId.slice(0, 12)}… at ElevenLabs`); return true; }
+    console.warn(`[privacy] ElevenLabs delete failed (${r.status}); their 1-day retention will remove it`);
+  } catch (err) {
+    console.warn("[privacy] ElevenLabs delete failed:", (err as Error).message);
+  }
+  return false;
 }

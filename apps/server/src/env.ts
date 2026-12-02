@@ -110,7 +110,12 @@ const EnvSchema = z.object({
   BEDROCK_MODEL_ID: z.string().optional(),
 
   TRANSCRIPT_RETENTION_HOURS: z.coerce.number().default(24),
-  RETRY_MINUTES: z.coerce.number().default(15),
+  /** After a call's results are saved, delete the conversation (transcript + any audio) at ElevenLabs. */
+  ELEVENLABS_FORGET_CONVERSATIONS: bool.default("true"),
+  /** The demo "Reset" wipes the whole database. Off by default on a saved database (sqlite/dynamo); on for in-memory. */
+  ALLOW_DEMO_RESET: z.string().optional().transform((v) => (v === undefined ? undefined : v === "true" || v === "1")),
+  /** Where the server physically is, shown honestly on the Privacy page, e.g. "Azure East Asia, Hong Kong". */
+  DATA_LOCATION: z.string().optional(),  RETRY_MINUTES: z.coerce.number().default(15),
   TIMEZONE_DEFAULT: z.string().default("Asia/Kolkata"),
 });
 
