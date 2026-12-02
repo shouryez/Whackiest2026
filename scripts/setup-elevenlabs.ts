@@ -242,7 +242,10 @@ async function upsertAgent(envKey: string, name: string, conversation_config: Re
     const cur = await el<{ conversation_config: Record<string, unknown> }>("GET", `/v1/convai/agents/${env[envKey]}`).catch(() => null);
     conversation_config = keepDashboardChoices(conversation_config, cur?.conversation_config ?? null);
   }
-  const body = { name, tags: ["kaiseho"], conversation_config, ...(platform_settings ? { platform_settings } : {}) };
+  // Privacy for every agent: no audio recording, and ElevenLabs deletes anything left after 1 day
+  // (our server already deletes each conversation there once its results are saved).
+  const privacy = { record_voice: false, retention_days: 1, delete_audio: true, delete_transcript_and_pii: true };
+  const body = { name, tags: ["kaiseho"], conversation_config, platform_settings: { ...(platform_settings ?? {}), privacy } };
   const send = async (b: typeof body) => {
     if (env[envKey]) {
       await el("PATCH", `/v1/convai/agents/${env[envKey]}`, b);
@@ -262,7 +265,7 @@ async function upsertAgent(envKey: string, name: string, conversation_config: Re
     console.log(`  (full config rejected, retrying with core settings)\n  ${(err as Error).message.slice(0, 300)}`);
     const agent = { ...(conversation_config.agent as Record<string, unknown>) };
     delete agent.dynamic_variables;
-    const id = await send({ name, tags: ["kaiseho"], conversation_config: { agent, tts: conversation_config.tts } } as typeof body);
+    const id = await send({ name, tags: ["kaiseho"], conversation_config: { agent, tts: conversation_config.tts }, platform_settings: { privacy } } as typeof body);
     console.log(`✓ Agent "${name}" ready with core settings (${id}). Add dynamic-variable defaults in the dashboard if you want browser tests.`);
     return id;
   }

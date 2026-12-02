@@ -67,7 +67,7 @@ export interface Privacy {
   privateCount: number;
   consent: { recordedAt: string; dailyCalls: boolean; preferredTime?: string } | null;
   storedToday: string[];
-  retention: { audio: string; transcriptHours: number; kept: string };
+  retention: { audio: string; transcriptHours: number; kept: string; providerCopy?: string };
   location: string;
   safetyExceptions: string[];
 }

@@ -859,7 +859,12 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>): Prom
         const lines = [`📝 <b>What was said</b>`, esc(t.summary), "", `<b>Shared with the shop:</b> ${esc(t.disclosed.join(" · ") || "nothing yet")}`];
         if (t.turns.length) lines.push("", ...t.turns.slice(0, 14).map((x) => `<b>${x.who}:</b> ${esc(x.text.slice(0, 200))}`), "", "<i>Redacted, and deleted automatically after 24 hours.</i>");
         else lines.push("", "<i>No transcript for this one (simulated call, or already deleted after 24 hours).</i>");
-        await send(chatId, lines.join("\n"));
+        const msgId = await send(chatId, lines.join("\n"));
+        // The chat copy of a transcript is deleted on the same clock as ours (purgeTranscripts).
+        if (msgId && t.turns.length) {
+          const er = await repo.getErrand(elder.elderId, a1);
+          if (er) await repo.putErrand({ ...er, transcriptMessages: [...(er.transcriptMessages ?? []), { chatId, messageId: msgId, sentAt: new Date().toISOString() }].slice(-10) });
+        }
         await answerCallback(cb.id, "");
         return;
       }
