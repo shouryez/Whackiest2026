@@ -187,3 +187,49 @@ export function ReadbackCard({ elderId, name }: { elderId: string; name: string 
     </Card>
   );
 }
+
+// ---------------- Ayushman Vay Vandana (free health cover for everyone 70+) ----------------
+interface Vay { scheme: string; eligible: boolean; age: number | null; yearsToGo: number | null; status: string; needsHelp: boolean; cover: string; steps: string[]; portal: string; helpline: string }
+const VSTATUS: Record<string, [string, "forest" | "saffron" | "danger" | "neutral" | "navy"]> = {
+  unknown: ["Not checked yet", "saffron"], has_card: ["Has the card", "forest"], no_card: ["Doesn't have it yet", "danger"],
+  unsure: ["Not sure", "saffron"], not_interested: ["Not interested", "neutral"], other_scheme: ["On CGHS / ECHS", "navy"],
+};
+
+export function HealthCoverCard({ elderId, name }: { elderId: string; name: string }) {
+  const { data, reload } = useApi<{ vayVandana: Vay }>(`/elders/${elderId}/schemes`);
+  const { bump } = useLive();
+  const [busy, setBusy] = useState(false);
+  if (!data) return null;
+  const v = data.vayVandana;
+  const set = async (status: string) => {
+    setBusy(true);
+    try { await api(`/elders/${elderId}/schemes`, { method: "PUT", body: JSON.stringify({ status }) }); reload(); bump(); } finally { setBusy(false); }
+  };
+  const [label, tone] = VSTATUS[v.status] ?? [v.status, "neutral"];
+  return (
+    <Card>
+      <CardHeader icon={HandHelping} tone="forest" kicker="Government scheme · free" title="Health cover for everyone 70+" />
+      <p className="text-sm text-muted">The <b className="text-ink">{v.scheme}</b> gives {v.cover}, whatever the income. Enrolment is free with an Aadhaar-linked phone.</p>
+      {v.age === null ? (
+        <p className="mt-3 text-sm text-muted">Add {name}&apos;s age to {name}&apos;s profile and KaiseHo will tell you when {name} qualifies.</p>
+      ) : !v.eligible ? (
+        <p className="mt-3 rounded-2xl bg-cream/70 px-4 py-3 text-sm ring-1 ring-sand">{name} is {v.age}: eligible in {v.yearsToGo} year{v.yearsToGo === 1 ? "" : "s"}. KaiseHo will remind you then.</p>
+      ) : (
+        <>
+          <div className="mt-3 flex flex-wrap items-center gap-2"><Badge tone={tone}>{label}</Badge><span className="text-xs text-muted">{name} is {v.age}: eligible now</span></div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {v.status !== "has_card" && <Button size="sm" variant="secondary" icon={busy ? Loader2 : Check} disabled={busy} onClick={() => set("has_card")}>{name} has the card</Button>}
+            {v.status !== "no_card" && v.status !== "has_card" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => set("no_card")}>Doesn&apos;t have it</Button>}
+            {v.status !== "other_scheme" && v.status !== "has_card" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => set("other_scheme")}>On CGHS / ECHS</Button>}
+          </div>
+          {v.needsHelp && (
+            <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-[13px] text-muted">
+              {v.steps.map((s) => <li key={s}>{s}</li>)}
+            </ol>
+          )}
+          <p className="mt-3 text-xs text-muted"><a className="font-semibold text-saffron underline-offset-2 hover:underline" href={v.portal} target="_blank" rel="noreferrer">Open the enrolment site</a> · helpline {v.helpline}. {name} can also ask Munshi ji about it in a call.</p>
+        </>
+      )}
+    </Card>
+  );
+}
