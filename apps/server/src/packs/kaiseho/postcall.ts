@@ -260,9 +260,23 @@ async function onInitiationFailure(p: PostCallPayload): Promise<void> {
 export const kaisehoPostCall: PostCallHooks = { onTranscript, onInitiationFailure };
 
 /** Privacy job: raw transcript turns are deleted after TRANSCRIPT_RETENTION_HOURS. */
-export async function purgeTranscripts(): Promise<number> {
-  const n = await getRepo().purgeTurns(nowIso());
+export async function purgeTranscripts(now = new Date()): Promise<number> {
+  const repo = getRepo();
+  const n = await repo.purgeTurns(now.toISOString());
   if (n) console.log(`[privacy] purged ${n} transcript turns past retention`);
+  // Copies shown in Telegram ("What was said" on a shop call) go on the same clock.
+  const cutoff = now.getTime() - env.TRANSCRIPT_RETENTION_HOURS * 3600_000;
+  const { deleteTelegram } = await import("../../engine/notify/telegram");
+  for (const elder of await repo.listAllElders()) {
+    for (const e of await repo.listErrands(elder.elderId)) {
+      if (!e.transcriptMessages?.length) continue;
+      const due = e.transcriptMessages.filter((m) => Date.parse(m.sentAt) <= cutoff);
+      if (!due.length) continue;
+      for (const m of due) await deleteTelegram(m.chatId, m.messageId);
+      await repo.putErrand({ ...e, transcriptMessages: e.transcriptMessages.filter((m) => Date.parse(m.sentAt) > cutoff) });
+      console.log(`[privacy] deleted ${due.length} transcript message(s) from Telegram`);
+    }
+  }
   return n;
 }
 export function startPurgeJob(): void {

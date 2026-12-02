@@ -25,6 +25,7 @@ import { DEMO, seedDemo } from "./packs/kaiseho/seed";
 import { getRepo } from "./repo";
 import { SqliteRepo } from "./repo/sqliteRepo";
 import { watchApi, watchWebhook } from "./routes/watch";
+import { backupNow, startBackupJob } from "./engine/backup";
 import { metricsMiddleware } from "./engine/metrics";
 import { monitorRoutes } from "./routes/monitor";
 import { chatApi } from "./routes/chat";
@@ -64,6 +65,8 @@ const clinicAuth = requireToken(() => env.CLINIC_MCP_TOKEN);
 const errandAuth = requireToken(() => env.ERRAND_MCP_TOKEN);
 
 // ---------- health ----------
+// The dashboard (another origin) checks this to show "server online" on the Connect page.
+app.use("/health", cors({ origin: (o) => o ?? "*", allowMethods: ["GET"] }));
 app.get("/health", async (c) =>
   c.json({
     ok: true, service: "ek-call-server", pack: "kaiseho", dataStore: env.DATA_STORE, demoMode: env.DEMO_MODE,
@@ -147,7 +150,7 @@ app.post("/internal/test/schedule-call", internalAuth, async (c) => {
   const backend = await scheduleJob(`test-call-${Date.now()}`, when, { type: "call", elderId: DEMO.elderId, reason: "quicktest" });
   return c.json({ ok: true, backend, at: when.toISOString() });
 });
-app.post("/internal/demo/seed", internalAuth, async (c) => { await seedDemo({ resetEvents: true }); return c.json({ ok: true }); });
+app.post("/internal/demo/seed", internalAuth, async (c) => { const backup = backupNow("before-reset"); await seedDemo({ resetEvents: true }); return c.json({ ok: true, backup }); });
 app.post("/internal/telegram/set-webhook", internalAuth, async (c) =>
   c.json({ ok: await setTelegramWebhook(`${env.PUBLIC_BASE_URL}/webhooks/telegram/${env.TELEGRAM_WEBHOOK_SECRET}`), commands: await setTelegramCommands(BOT_COMMANDS) }));
 
@@ -195,6 +198,7 @@ app.onError((err, c) => {
 // Seed only an empty store: on DynamoDB a restart must never wipe real history.
 if (env.DEMO_MODE && !(await repo.getFamily(DEMO.familyId))) await seedDemo();
 startPurgeJob();
+startBackupJob();
 await initJobs();
 {
   // Re-arm reminder and callback calls saved before this restart (local timers live in memory).

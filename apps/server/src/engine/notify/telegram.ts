@@ -89,6 +89,11 @@ export async function sendTelegramAudio(chatId: string, mp3: Buffer, filename: s
   }
 }
 
+/** The bot deletes its own message (Telegram allows this for 48 h). Used for transcripts, which must not outlive 24 h. */
+export async function deleteTelegram(chatId: string, messageId: number): Promise<boolean> {
+  return Boolean(await tg("deleteMessage", { chat_id: chatId, message_id: messageId }));
+}
+
 export async function answerCallback(callbackQueryId: string, text: string, showAlert = false): Promise<void> {
   await tg("answerCallbackQuery", { callback_query_id: callbackQueryId, text: text.slice(0, 190), show_alert: showAlert });
 }

@@ -15,6 +15,7 @@ import { playDemoCall } from "../packs/kaiseho/demoCall";
 import { raiseEmergency } from "../packs/kaiseho/emergency";
 import { storedToday, timeline, trends, weeklySummary } from "../packs/kaiseho/family";
 import { computeNudge, conversationStarters, familyCallStats, logFamilyCall } from "../packs/kaiseho/nudges";
+import { backupNow, demoResetAllowed } from "../engine/backup";
 import { purgeTranscripts } from "../packs/kaiseho/postcall";
 import { buildDigest } from "../packs/kaiseho/digest";
 import { detectChanges, doctorBrief, refills } from "../packs/kaiseho/health";
@@ -128,8 +129,13 @@ api.get("/elders/:id/privacy", async (c) => {
   const { privateCount } = await filterForFamily(e);
   return c.json({
     choices: e.privacy, privateCount, consent: await repo.getLatestConsent(e.elderId) ?? null, storedToday: await storedToday(e),
-    retention: { audio: "never requested or stored", transcriptHours: env.TRANSCRIPT_RETENTION_HOURS, kept: "short summaries + structured fields (meds yes/no, mood 1–5, pain 0–10, flags)" },
-    location: env.DATA_STORE === "dynamo" ? "AWS ap-south-1 (Mumbai)" : env.DATA_STORE === "sqlite" ? "a SQLite database on our own server in India" : "in-memory on our server (cleared on restart)",
+    retention: {
+      audio: "not recorded: the voice service is set never to record, and each call is deleted from it as soon as KaiseHo has saved the summary",
+      transcriptHours: env.TRANSCRIPT_RETENTION_HOURS,
+      kept: "short summaries + structured fields (meds yes/no, mood 1–5, pain 0–10, flags)",
+      providerCopy: env.ELEVENLABS_FORGET_CONVERSATIONS ? "deleted right after each call (the voice service also auto-deletes anything left after 1 day)" : "kept by the voice service for up to 1 day",
+    },
+    location: env.DATA_STORE === "dynamo" ? "AWS ap-south-1 (Mumbai)" : env.DATA_STORE === "sqlite" ? `a SQLite database on our own server${env.DATA_LOCATION ? ` (${env.DATA_LOCATION})` : ""}, encrypted in transit` : "in-memory on our server (cleared on restart)",
     safetyExceptions: ["scam attempts", "emergencies", "self-harm statements", "missed calls (no answer)"],
   });
 });
@@ -494,7 +500,7 @@ api.post("/elders/:id/welcome-call", async (c) => {
   const { call } = await callElder(e, "consent");
   return c.json({ ok: true, mode: call.mode, callId: call.callId });
 });
-api.get("/elders", async (c) => c.json((await repo.listEldersByFamily(DEMO.familyId)).map((e) => ({ elderId: e.elderId, name: e.name, preferredName: e.preferredName, status: e.status, city: e.city }))));
+api.get("/elders", async (c) => c.json((await repo.listEldersByFamily(DEMO.familyId)).map((e) => ({ elderId: e.elderId, name: e.name, preferredName: e.preferredName, status: e.status, city: e.city, gender: e.gender ?? null }))));
 
 // ---------- live events ----------
 api.get("/live/events", (c) => {
@@ -516,7 +522,10 @@ api.get("/live/stream", (c) =>
 const demo = new Hono();
 demo.use("*", async (c, next) => (env.DEMO_MODE ? next() : c.json({ error: "demo mode off" }, 403)));
 demo.post("/seed", async (c) => {
+  // The reset wipes every parent and every record. On a server with saved data that's never a button.
+  if (!demoResetAllowed()) return c.json({ error: "Reset is switched off on this server, so real family data can't be wiped by a click." }, 403);
   const b = z.object({ inLaws: z.boolean().optional() }).parse(await c.req.json().catch(() => ({})));
+  backupNow("before-reset");
   await seedDemo({ resetEvents: true, inLaws: b.inLaws });
   return c.json({ ok: true, inLaws: Boolean(b.inLaws) });
 });
