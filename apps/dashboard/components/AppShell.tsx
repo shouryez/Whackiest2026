@@ -1,9 +1,10 @@
 "use client";
 import {
   Bell, BookOpen, CalendarHeart, Command, PanelLeftClose, PanelLeftOpen, HeartPulse, LayoutGrid, Lock, Menu, MessageSquareText, Moon, PhoneCall,
-  PhoneOutgoing, Play, Plug, Radio, ScrollText, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, UserPlus, Users, Workflow, X, House, PhoneForwarded, HeartHandshake, type LucideIcon,
+  PhoneOutgoing, Play, Plug, Radio, ScrollText, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, UserPlus, Users, Workflow, X, House, PhoneForwarded, HeartHandshake, Activity, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { API } from "@/lib/api";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, post, type Alert, type Integrations } from "@/lib/api";
@@ -35,6 +36,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   ] },
   { group: "Behind the scenes", items: [
     { href: "/live", label: "Live Ops", icon: Radio, hint: "tool calls as they happen" },
+    { href: `${API}/monitor`, label: "Monitor", icon: Activity, hint: "live traffic, errors, latency" },
     { href: "/app/privacy", label: "Privacy & trust", icon: Lock },
     { href: "/app/audit", label: "Audit log", icon: ScrollText },
     { href: "/app/connect", label: "Connect Claude", icon: Plug, hint: "MCP for the family" },

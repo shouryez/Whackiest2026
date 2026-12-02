@@ -25,6 +25,8 @@ import { DEMO, seedDemo } from "./packs/kaiseho/seed";
 import { getRepo } from "./repo";
 import { SqliteRepo } from "./repo/sqliteRepo";
 import { watchApi, watchWebhook } from "./routes/watch";
+import { metricsMiddleware } from "./engine/metrics";
+import { monitorRoutes } from "./routes/monitor";
 import { chatApi } from "./routes/chat";
 import { readAudio } from "./engine/tts";
 import { startDigestTicker } from "./packs/kaiseho/digest";
@@ -36,6 +38,9 @@ import { clipRoute, twilioRoutes } from "./routes/twilio";
 import { initiationData } from "./packs/kaiseho/inbound";
 
 const app = new Hono();
+// Observability: time and count every request (Brownie Challenge 3). Must come before all routes.
+app.use("*", metricsMiddleware);
+app.route("/monitor", monitorRoutes);
 const repo = getRepo();
 
 // ---------- auth ----------
