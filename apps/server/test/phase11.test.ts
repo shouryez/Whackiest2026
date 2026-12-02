@@ -340,8 +340,8 @@ describe("Telegram", () => {
     expect((await repo.getBill(DEMO.elderId, bill!.billId))!.status).toBe("paid");
   });
 
-  it("tool counts: 72 for the family door, 37 for the voice agents", () => {
-    expect(Object.keys(FAMILY_TOOLS)).toHaveLength(72);
+  it("tool counts: 76 for the family door, 37 for the voice agents", () => {
+    expect(Object.keys(FAMILY_TOOLS)).toHaveLength(76);
     expect(Object.keys(AGENT_TOOLS)).toHaveLength(37);
   });
 
