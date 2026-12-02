@@ -43,7 +43,7 @@ label{font-size:12.5px;color:var(--muted);display:inline-flex;gap:6px;align-item
  <div class="card"><div class="k">Requests / minute</div><div class="v" id="rpm">–</div><div class="f" id="rpmf">last 60 seconds</div></div>
  <div class="card"><div class="k">Errors</div><div class="v" id="er">–</div><div class="f" id="erf">failed requests, last 5 min</div></div>
  <div class="card"><div class="k">Latency</div><div class="v" id="lat">–</div><div class="f" id="latf">average · P95, last 5 min</div></div>
- <div class="card"><div class="k">Active users & devices</div><div class="v" id="act">–</div><div class="src" id="srcs"></div></div>
+ <div class="card"><div class="k">Active users & devices · right now</div><div class="v" id="act">–</div><div class="f" id="actf">talking to the server in the last 30 s</div><div class="src" id="srcs"></div></div>
 </div>
 
 <div class="grid two">
@@ -70,7 +70,7 @@ function tick(){fetch("/monitor/data?bg="+(el("bg").checked?1:0)).then(function(
  el("rpm").innerHTML=d.requestsPerMin+'<small>req/min</small>';el("rpmf").textContent=d.requests5m+" in the last 5 min"+(d.backgroundPerMin&&!el("bg").checked?" · "+d.backgroundPerMin+" background polls/min hidden":"");
  el("er").innerHTML=d.failed5m+'<small>'+d.errorRate5m+'% error rate</small>';el("er").style.color=d.failed5m?"var(--bad)":"";el("erf").textContent=d.errorsLastMin+" in the last minute · failed = HTTP 4xx/5xx";
  el("lat").innerHTML=ms(d.avgMs5m)+'<small>ms avg</small> · '+ms(d.p95Ms5m)+'<small>ms P95</small>';
- el("act").innerHTML=d.activeUsers+'<small>seen in the last 5 min</small>';
+ el("act").innerHTML=d.activeUsers+'<small>online now</small>';el("actf").textContent="active in the last "+d.activeWindowSec+" s · "+d.active5m+" in the last 5 min";
  el("srcs").innerHTML=Object.keys(d.activeBySource).map(function(k){return '<span class="chip">'+esc(k)+' · '+d.activeBySource[k]+'</span>'}).join("");
  el("c1").innerHTML=bars(d.series);el("c2").innerHTML=lines(d.series);
  el("log").innerHTML=d.recent.map(function(r){var key=r.ts+r.route+r.ms;var cls=seen[key]?"":"new";seen[key]=1;return '<tr class="'+cls+'"><td>'+new Date(r.ts).toLocaleTimeString()+'</td><td class="r">'+r.method+' '+esc(r.route)+'</td><td class="'+(r.status>=400?"err":"ok")+'">'+r.status+'</td><td>'+ms(r.ms)+'</td><td><span class="chip">'+esc(r.source)+'</span></td></tr>'}).join("")||'<tr><td colspan="5" class="sub">No requests yet. Use KaiseHo in another tab and watch them appear.</td></tr>';

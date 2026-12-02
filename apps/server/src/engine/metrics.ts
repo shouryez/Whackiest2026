@@ -14,6 +14,7 @@ export type Source = "website" | "voice agent" | "phone agents" | "Claude (MCP)"
 export interface Sample { ts: number; method: string; route: string; status: number; ms: number; source: Source; client: string }
 
 const WINDOW_MS = 60 * 60_000;
+const ACTIVE_NOW_MS = 30_000;
 const MAX = 50_000;
 const samples: Sample[] = [];
 
@@ -81,9 +82,16 @@ export function snapshot(opts: { includeBackground?: boolean; now?: number } = {
     const m = use.filter((s) => s.ts >= from && s.ts < to);
     return { t: from, requests: m.length, errors: m.filter(failed).length, avgMs: avg(m.map((s) => s.ms)), p95Ms: pct(m.map((s) => s.ms), 95) };
   });
-  const activeClients = new Set(all.filter((s) => s.ts > now - 5 * 60_000 && s.source !== "monitor").map((s) => `${s.source}|${s.client}`));
+  // Active right now = talked to the server in the last 30 s. Every open dashboard tab checks in every
+  // couple of seconds (live/events), so an open tab counts as an active website user.
+  const clientsIn = (ms: number) => new Set(all.filter((s) => s.ts > now - ms).map((s) => `${s.source === "background" ? "website" : s.source}|${s.client}`));
+  const activeClients = clientsIn(ACTIVE_NOW_MS);
   const bySource: Record<string, number> = {};
   for (const k of activeClients) { const src = k.split("|")[0]; bySource[src] = (bySource[src] ?? 0) + 1; }
+  const activeSeries = Array.from({ length: 30 }, (_, i) => {
+    const from = minuteStart - (29 - i) * 60_000, to = from + 60_000;
+    return new Set(all.filter((s) => s.ts >= from && s.ts < to).map((s) => `${s.source === "background" ? "website" : s.source}|${s.client}`)).size;
+  });
   const routes = new Map<string, number[]>();
   for (const s of last5) { const k = `${s.method} ${s.route}`; routes.set(k, [...(routes.get(k) ?? []), s.ms]); }
   return {
@@ -96,7 +104,10 @@ export function snapshot(opts: { includeBackground?: boolean; now?: number } = {
     avgMs5m: avg(last5.map((s) => s.ms)),
     p95Ms5m: pct(last5.map((s) => s.ms), 95),
     activeUsers: activeClients.size,
+    activeWindowSec: ACTIVE_NOW_MS / 1000,
+    active5m: clientsIn(5 * 60_000).size,
     activeBySource: bySource,
+    activeSeries,
     backgroundPerMin: all.filter((s) => s.source === "background" && s.ts > now - 60_000).length,
     series,
     topRoutes: [...routes.entries()].map(([route, ms]) => ({ route, count: ms.length, avgMs: avg(ms), p95Ms: pct(ms, 95) })).sort((a, b) => b.count - a.count).slice(0, 8),
