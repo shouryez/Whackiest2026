@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "A daily AI phone call for elderly parents in their own language: medicines, mood, chores, scams and emergencies, shared with the whole family. Powered by Ek Call.",
 };
 export const viewport: Viewport = {
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f4f2ed" }, { media: "(prefers-color-scheme: dark)", color: "#0f0e0c" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#eef3f1" }, { media: "(prefers-color-scheme: dark)", color: "#0b1218" }],
 };
 
 /** Applies the saved (or system) theme before first paint, so there's no flash. ?theme=light|dark overrides. */

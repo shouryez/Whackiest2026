@@ -49,14 +49,25 @@ export interface TimelineCall {
   callId: string; reason: string; status: string; mode?: string; startedAt?: string; endedAt?: string; durationSec?: number;
   summary?: CallSummary; qualityChecks?: Record<string, boolean>; mood?: number; transcriptAvailable: boolean; transcriptPurgeAt?: string;
 }
-export interface TrendPoint { date: string; mood: number | null; sleep: number | null; pain: number | null; adherence: number | null; taken: number; missed: number }
+export interface TrendPoint { date: string; mood: number | null; sleep: number | null; pain: number | null; painWhere?: string | null; adherence: number | null; taken: number; missed: number }
+
+/** Where the reported pain is: "knee", or null when none or several places were mentioned in the period. */
+export function painPlace(trend: Pick<TrendPoint, "pain" | "painWhere">[]): string | null {
+  const places = [...new Set(trend.filter((t) => t.pain !== null && t.painWhere).map((t) => t.painWhere!.replace(/\s+pain$/, "").trim()))];
+  return places.length === 1 ? places[0] : null;
+}
+/** "Knee pain", "Shoulder pain", or plain "Pain". */
+export function painLabel(trend: Pick<TrendPoint, "pain" | "painWhere">[]): string {
+  const p = painPlace(trend);
+  return p ? `${p.charAt(0).toUpperCase()}${p.slice(1)} pain` : "Pain";
+}
 export interface Integrations { elevenlabs: boolean; briefing: boolean; telegram: boolean; llm: string; dataStore: string; region: string; demoMode: boolean }
 export interface Privacy {
   choices: { shareMedicines: boolean; shareWellbeing: boolean; shareMemories: boolean };
   privateCount: number;
   consent: { recordedAt: string; dailyCalls: boolean; preferredTime?: string } | null;
   storedToday: string[];
-  retention: { audio: string; transcriptHours: number; kept: string };
+  retention: { audio: string; transcriptHours: number; kept: string; providerCopy?: string };
   location: string;
   safetyExceptions: string[];
 }

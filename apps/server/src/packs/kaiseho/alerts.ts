@@ -40,7 +40,7 @@ function recipients(members: Member[], severity: Severity, type: AlertType, to?:
   return members.filter((m) => m.role === "primary");
 }
 
-function chatIdFor(m: Member): string | undefined {
+export function chatIdFor(m: Member): string | undefined {
   if (m.telegramChatId) return m.telegramChatId;
   // Phase 0 shortcut until /start linking exists: the demo chat stands in for the primary child.
   if (m.role === "primary" && env.TELEGRAM_DEMO_CHAT_ID) return env.TELEGRAM_DEMO_CHAT_ID;
@@ -139,6 +139,15 @@ export async function createAlert(input: {
         alertId: alert.alertId, to: m.name, relation: m.relation, channel: "telegram",
         status: ok ? "delivered" : chatId ? "failed" : "not_linked",
       }, alert.elderId);
+      // WhatsApp too, for members who opted in (/whatsapp on): the same alerts they get on Telegram.
+      if (m.whatsapp && m.phone) {
+        const wa = await import("../../engine/notify/whatsapp");
+        if (wa.whatsappReady()) {
+          const sent = await wa.sendWhatsApp(m.phone, text);
+          if (sent) alert.notifiedVia.push(`whatsapp:${m.name}`);
+          emit("alert.notified", alert.familyId, { alertId: alert.alertId, to: m.name, relation: m.relation, channel: "whatsapp", status: sent ? "delivered" : "failed" }, alert.elderId);
+        }
+      }
     }),
   ).then(async () => {
     // Merge (a sibling may have tapped a button already): keep their status, add the delivery record.

@@ -4,9 +4,17 @@ import { ELDER_ID, api } from "./api";
 import { useApi } from "./live";
 
 /** Which parent the app is showing (multi-parent families). ?elder=<id> or the last one picked. */
-export interface ElderLite { elderId: string; name: string; preferredName: string; status: string }
-interface ElderState { elderId: string; elder?: ElderLite; elders: ElderLite[]; setElderId: (id: string) => void; n: string }
-const Ctx = createContext<ElderState>({ elderId: ELDER_ID, elders: [], setElderId: () => {}, n: "Amma" });
+export interface ElderLite { elderId: string; name: string; preferredName: string; status: string; gender?: "female" | "male" | "other" | null }
+
+/** Pronouns for the parent being shown: she/her for Amma, he/his for Appa, they/their if unknown. */
+export interface Pronouns { she: string; her: string; hers: string; herObj: string; She: string; Her: string; s: string }
+export function pronounsFor(gender?: string | null): Pronouns {
+  if (gender === "male") return { she: "he", her: "his", hers: "his", herObj: "him", She: "He", Her: "His", s: "s" };
+  if (gender === "female") return { she: "she", her: "her", hers: "hers", herObj: "her", She: "She", Her: "Her", s: "s" };
+  return { she: "they", her: "their", hers: "theirs", herObj: "them", She: "They", Her: "Their", s: "" };
+}
+interface ElderState { elderId: string; elder?: ElderLite; elders: ElderLite[]; setElderId: (id: string) => void; n: string; p: Pronouns }
+const Ctx = createContext<ElderState>({ elderId: ELDER_ID, elders: [], setElderId: () => {}, n: "Amma", p: pronounsFor("female") });
 
 export function ElderProvider({ children }: { children: React.ReactNode }) {
   const { data } = useApi<ElderLite[]>("/elders");
@@ -51,7 +59,7 @@ export function ElderProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem("k-elder", id); } catch { /* ignore */ }
   }, []);
   const elder = elders.find((e) => e.elderId === elderId);
-  return <Ctx.Provider value={{ elderId, elder, elders, setElderId, n: elder?.preferredName ?? "Amma" }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ elderId, elder, elders, setElderId, n: elder?.preferredName ?? "Amma", p: pronounsFor(elder ? elder.gender : "female") }}>{children}</Ctx.Provider>;
 }
 
 export const useElder = () => useContext(Ctx);

@@ -37,6 +37,11 @@ import { addNeeds } from "./needs";
  */
 export const BOT_COMMANDS = [
   { command: "today", description: "How she is today" },
+  { command: "suggest", description: "What KaiseHo suggests doing for her" },
+  { command: "decide", description: "Ask your siblings to vote on something" },
+  { command: "hospital", description: "She is in hospital: pause calls, share shifts" },
+  { command: "podcast", description: "This week with her: a 90-second family podcast" },
+  { command: "discharge", description: "She is home from hospital" },
   { command: "tell", description: "A message she hears in her next call" },
   { command: "needs", description: "Her shopping & household list" },
   { command: "meds", description: "Today's medicines" },
@@ -57,6 +62,9 @@ export const BOT_COMMANDS = [
   { command: "auto", description: "Automations: heat watch, BP watch, calendar…" },
   { command: "away", description: "Pause calls (travelling / staying with you)" },
   { command: "digest", description: "This week's audio digest" },
+  { command: "free", description: "I'm free: KaiseHo can connect her to me" },
+  { command: "busy", description: "I'm busy (e.g. /busy 2h or /busy today)" },
+  { command: "status", description: "Who in the family is free right now" },
   { command: "help", description: "Everything I can do" },
 ];
 
@@ -75,7 +83,7 @@ const dayName = (tz: string, d = new Date()) => new Intl.DateTimeFormat("en-IN",
 const sentences = (s: string, n: number) => s.split(/(?<=[.!?])\s+/).slice(0, n).join(" ");
 
 // What the user is typing next ("💬 What should KaiseHo tell her?"), per chat, 15 min.
-type Pending = { kind: "tell" | "story" | "confirm_tell" | "errand" | "bill" | "plan"; elderId: string; text?: string; vendorId?: string; at: number };
+type Pending = { kind: "tell" | "story" | "confirm_tell" | "errand" | "bill" | "plan" | "assist"; elderId: string; text?: string; vendorId?: string; tool?: string; args?: Record<string, unknown>; at: number };
 const pending = new Map<string, Pending>();
 const takePending = (chatId: string) => {
   const p = pending.get(chatId);
@@ -109,6 +117,30 @@ async function ctxFor(chatId: string, elderId?: string): Promise<Ctx | null> {
 }
 
 // ---------------------------------------------------------------- cards
+
+/** "Who's free" card: your status, everyone else's, and one-tap buttons. Emergencies always ring regardless. */
+async function availabilityCard(ctx: Ctx): Promise<{ html: string; buttons: InlineButton[][] }> {
+  const av = await import("./availability");
+  const repo = getRepo();
+  const members = (await repo.listMembers(ctx.elder.familyId)).filter((m) => m.role === "primary" || m.role === "secondary");
+  const n = ctx.elder.preferredName;
+  const line = (m: Member) => {
+    const s = av.statusOf(m);
+    const who = m.memberId === ctx.me.memberId ? `<b>${esc(m.name)} (you)</b>` : esc(m.name);
+    return s.status === "free" ? `🟢 ${who}: free until ${av.clock(s.until!, ctx.elder.tz)}` : s.status === "busy" ? `🔴 ${who}: busy until ${av.clock(s.until!, ctx.elder.tz)}` : `⚪ ${who}: not set`;
+  };
+  const html = [
+    `📞 <b>Who can talk to ${esc(n)} right now</b>`,
+    ...members.map(line),
+    "",
+    `<i>If ${esc(n)} asks for someone who's busy, KaiseHo offers someone free instead and tells the busy person to call back. In an emergency everyone is rung, whatever their status.</i>`,
+  ].join("\n");
+  const id = ctx.elder.elderId;
+  return { html, buttons: [
+    [{ text: "🟢 I'm free now", callback_data: `av:${id}:free` }, { text: "🔴 Busy 1 hour", callback_data: `av:${id}:busy1h` }],
+    [{ text: "🔴 Busy 2 hours", callback_data: `av:${id}:busy2h` }, { text: "🌙 Busy today", callback_data: `av:${id}:busytoday` }],
+  ] };
+}
 
 export async function todayCard(elder: Elder): Promise<{ html: string; buttons: InlineButton[][] }> {
   const repo = getRepo();
@@ -383,6 +415,47 @@ async function setAway(ctx: Ctx, days: number): Promise<string> {
     : `🗓️ <b>Calls paused.</b> No calls for ${days === 1 ? "a day" : `${days} days`}; they restart on ${new Date(`${e.pausedUntil}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}.\n<i>Scam and emergency protection don't need calls and stay on.</i>`;
 }
 
+/**
+ * The plain-language assistant. Returns true when it handled the message: answered a question, showed
+ * suggestions, or proposed an action with ✅ / ✖ buttons. Returns false for a plain message for her
+ * (the caller then offers "tell her in her next call?").
+ */
+async function assist(chatId: string, ctx: Ctx, text: string, fromVoice: boolean): Promise<boolean> {
+  const a = await import("./tgAssistant");
+  const it = await a.understand(ctx.elder, text);
+  const heard = fromVoice ? `🎙️ <i>“${esc(text.slice(0, 200))}”</i>\n\n` : "";
+  if (it.intent === "tell") return false;
+  if (it.intent === "ask") {
+    const { askAboutElder } = await import("./chatbot");
+    const r = await askAboutElder(ctx.elder, ctx.me.name, [{ role: "user", content: it.question ?? text }]);
+    await send(chatId, `${heard}🤖 ${esc(r.reply)}`);
+    return true;
+  }
+  if (it.intent === "suggestions") { const c = await suggestCard(ctx.elder); await send(chatId, `${heard}${c.html}`, c.buttons); return true; }
+  const plan = await a.planFor(ctx.elder, it, ctx.me.name);
+  if (!plan) return false;
+  if ("error" in plan) { await send(chatId, `${heard}🤖 ${esc(plan.error)}`); return true; }
+  pending.set(chatId, { kind: "assist", elderId: ctx.elder.elderId, tool: plan.tool, args: plan.args, at: Date.now() });
+  await send(chatId, `${heard}🤖 <b>I understood:</b>\n${esc(plan.summary)}\n\n<i>Shall I do it?</i>`, [[{ text: "✅ Do it", callback_data: "aq" }, { text: "✖ No", callback_data: "az" }]]);
+  return true;
+}
+
+/** /suggest: KaiseHo's top suggestions for her, each with a one-tap action. */
+async function suggestCard(elder: Elder): Promise<{ html: string; buttons: InlineButton[][] }> {
+  const { suggestionsFor } = await import("./suggestions");
+  const list = (await suggestionsFor(elder)).slice(0, 5);
+  if (!list.length) return { html: `💡 <b>Nothing to suggest for ${esc(elder.preferredName)} right now.</b>\nEverything looks on track; KaiseHo will tell you when something needs you.`, buttons: [] };
+  const icon: Record<string, string> = { health: "🩺", medicines: "💊", social: "💛", safety: "🛡️", home: "🏠", money: "💰", appointments: "📅", watch: "⌚" };
+  const html = [`💡 <b>KaiseHo suggests for ${esc(elder.preferredName)}</b>`, "", ...list.map((x, i) => `${i + 1}. ${icon[x.category] ?? "•"} <b>${esc(x.title)}</b>\n<i>${esc(x.why.slice(0, 180))}</i>`)].join("\n");
+  const buttons: InlineButton[][] = [];
+  list.forEach((x, i) => {
+    if (!x.action) return;
+    const text = `${i + 1}. ${x.action.label}`.slice(0, 60);
+    buttons.push(["url" in x.action ? { text, url: x.action.url } : { text, callback_data: `sg:${elder.elderId}:${x.id}`.slice(0, 64) }]);
+  });
+  return { html, buttons };
+}
+
 async function sendDigest(ctx: Ctx): Promise<void> {
   const d = (await getRepo().listDigests(ctx.elder.elderId)).at(-1);
   if (!d) { await send(ctx.chatId, `🎧 No digest yet. It arrives every Sunday at 8 PM: a 60-second spoken update on ${esc(ctx.elder.preferredName)}'s week.`); return; }
@@ -533,6 +606,16 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
   const n = ctx.elder.preferredName;
 
   const photoId = m.photo?.length ? m.photo[m.photo.length - 1].file_id : m.document?.mime_type?.startsWith("image/") ? m.document.file_id : undefined;
+  if (photoId && /\b(pill|strip|tablet|medicine|dawai|dawa|goli|check)\b/i.test(m.caption ?? "")) {
+    // Pill-strip check: does the strip that arrived match her medicine list?
+    takePending(chatId);
+    await send(chatId, "💊 Reading the strip…");
+    const img = await getTelegramFile(photoId);
+    const { checkPillStrip } = await import("./pillCheck");
+    const v = img ? await checkPillStrip(ctx.elder, { mediaType: "image/jpeg", base64: img.toString("base64") }) : { message: "I couldn't download that photo. Try again?" };
+    await send(chatId, esc(v.message));
+    return;
+  }
   if (photoId) {
     takePending(chatId);
     await send(chatId, "🧾 Reading it…");
@@ -545,8 +628,11 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
 
   if (m.voice) {
     const audio = await getTelegramFile(m.voice.file_id);
-    const said = audio ? await llmTranscribe({ mimeType: m.voice.mime_type ?? "audio/ogg", base64: audio.toString("base64") }, `A family member's short voice note for ${n}`) : null;
+    const said = audio ? (await llmTranscribe({ mimeType: m.voice.mime_type ?? "audio/ogg", base64: audio.toString("base64") }, `A family member's short voice note for ${n}`))
+      ?? (await (await import("./tgAssistant")).transcribeElevenLabs(audio, m.voice.mime_type ?? "audio/ogg")) : null;
     if (!said) { await send(chatId, `🎙️ I couldn't make out the voice note right now. Type the message and I'll pass it to ${esc(n)} in her next call.`); return; }
+    // A voice note can be an instruction too ("move Amma's appointment to Monday"), not only a message for her.
+    if (await assist(chatId, ctx, said, true)) return;
     pending.set(chatId, { kind: "confirm_tell", elderId: ctx.elder.elderId, text: said, at: Date.now() });
     await send(chatId, `🎙️ I heard:\n<i>“${esc(said)}”</i>\n\nShall KaiseHo tell ${esc(n)} this in her next call?`, [[{ text: `✅ Yes, tell ${n}`, callback_data: "ty" }, { text: "✖ No", callback_data: "tn" }]]);
     return;
@@ -589,13 +675,62 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
       } catch (err) { await send(chatId, `📖 ${esc((err as Error).message)}`); }
       return;
     }
+    // Plain language: a question, or something to DO ("remind her at 6", "move her appointment") → the assistant.
+    if (await assist(chatId, ctx, text, false)) return;
     pending.set(chatId, { kind: "confirm_tell", elderId: ctx.elder.elderId, text, at: Date.now() });
     await send(chatId, `💬 Send this to ${esc(n)} in her next call?\n\n<i>“${esc(text.slice(0, 300))}”</i>`, [[{ text: `✅ Yes, tell ${n}`, callback_data: "ty" }, { text: "✖ No", callback_data: "tn" }]]);
     return;
   }
 
   switch (cmd) {
+    case "free": case "busy": case "status": {
+      const av = await import("./availability");
+      if (cmd !== "status") {
+        const choice: import("./availability").AvailabilityChoice = cmd === "free" ? "free" : /today|day|tonight/i.test(arg ?? "") ? "busytoday" : /2/.test(arg ?? "") ? "busy2h" : "busy1h";
+        ctx.me = await av.setAvailability(ctx.me, choice, ctx.elder.tz);
+      }
+      const c = await availabilityCard(ctx);
+      await send(chatId, c.html, c.buttons);
+      return;
+    }
     case "today": { const c = await todayCard(ctx.elder); await send(chatId, c.html, c.buttons); return; }
+    case "suggest": case "suggestions": { const c = await suggestCard(ctx.elder); await send(chatId, c.html, c.buttons); return; }
+    case "podcast": {
+      await send(chatId, `🎧 Making this week's family podcast about ${esc(ctx.elder.preferredName)}… (about a minute)`);
+      const { sendPodcast } = await import("./podcast");
+      const r = await sendPodcast(ctx.elder).catch(() => null);
+      if (!r?.sentTo) await send(chatId, "🎧 Couldn't make the podcast right now. Try again in a bit.");
+      return;
+    }
+    case "hospital": {
+      const { startAdmission, shiftsHtml, shiftButtons } = await import("./admission");
+      if (ctx.elder.admission?.active) { await send(chatId, shiftsHtml(ctx.elder), shiftButtons(ctx.elder)); return; }
+      if (arg.length < 3) { await send(chatId, `🏥 Is ${esc(ctx.elder.preferredName)} in hospital? Send:\n<code>/hospital JSS Hospital — knee surgery</code>\nDaily calls pause and your siblings get a bedside-shift card. <code>/discharge</code> when ${esc(ctx.elder.preferredName)} is home.`); return; }
+      const [hospital, ...why] = arg.split(/\s+[—–-]\s+/);
+      await startAdmission(ctx.elder, { hospital: hospital.trim(), reason: why.join(" ").trim() || undefined, byName: ctx.me.name });
+      return;
+    }
+    case "discharge": {
+      const { endAdmission } = await import("./admission");
+      if (!ctx.elder.admission?.active) { await send(chatId, `🏠 ${esc(ctx.elder.preferredName)} isn't in hospital mode.`); return; }
+      await endAdmission(ctx.elder, ctx.me.name);
+      return;
+    }
+    case "whatsapp": {
+      const wa = await import("../../engine/notify/whatsapp");
+      if (!wa.whatsappReady()) { await send(chatId, "📱 WhatsApp alerts aren't set up on this KaiseHo server yet (the admin adds a Twilio WhatsApp sender)."); return; }
+      if (!ctx.me.phone) { await send(chatId, "📱 Your phone number isn't saved in KaiseHo yet. Add it on the dashboard's Family page first."); return; }
+      const on = !/^(off|stop|no)$/i.test(arg);
+      await getRepo().putMember({ ...ctx.me, whatsapp: on });
+      await send(chatId, on ? "📱 <b>WhatsApp alerts on.</b> You'll get the same alerts on WhatsApp too. (On the Twilio sandbox, first send the join code to the sandbox number once.) Send <code>/whatsapp off</code> to stop." : "📱 WhatsApp alerts off. Telegram stays on.");
+      return;
+    }
+    case "decide": case "vote": {
+      if (arg.length < 4) { await send(chatId, `🗳️ Ask your siblings something, e.g.\n<code>/decide Should we book the cardiologist for ${esc(ctx.elder.preferredName)}?</code>`); return; }
+      const { startDecision } = await import("./decisions");
+      await startDecision(ctx.elder, ctx.me.name, arg);
+      return;
+    }
     case "needs": case "list": { const c = await needsCard(ctx.elder, ctx.me); await send(chatId, c.html, c.buttons); return; }
     case "meds": { const c = await medsCard(ctx.elder); await send(chatId, c.html, c.buttons); return; }
     case "call": await send(chatId, `📞 <b>Call ${esc(n)} now?</b>\nKaiseHo will ring her in a few seconds and send you the summary when the call ends.`, [[{ text: "✅ Yes, call now", callback_data: `cy:${ctx.elder.elderId}` }, { text: "✖ Not now", callback_data: "cx" }]]); return;
@@ -689,7 +824,7 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>): Prom
   const repo = getRepo();
   try {
     // Alert-scoped actions carry the alert id; find its elder first.
-    const alert = ["ack", "nh", "lv"].includes(action) && a1 ? await repo.getAlert(a1) : undefined;
+    const alert = ["ack", "nh", "lv", "dv"].includes(action) && a1 ? await repo.getAlert(a1) : undefined;
     const ERRAND_ACTIONS = ["ea", "ex", "em", "ev", "es", "er", "ed", "et"];
     const errandElder = ERRAND_ACTIONS.includes(action) ? await elderOfErrand(a1) : action === "ek" ? await elderOfNeed(a1)
       : ["bp", "be", "bx"].includes(action) ? await elderOfBill(a1) : action === "dt" ? await elderOfBrief(a1)
@@ -702,6 +837,15 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>): Prom
     const pressedHtml = sentHtml.get(`${chatId}:${msgId}`) ?? (alert ? alertHtml.get(alert.alertId) : undefined) ?? esc(cb.message?.text ?? "");
 
     switch (action) {
+      case "av": {
+        const av = await import("./availability");
+        const choice = (["free", "busy1h", "busy2h", "busytoday"] as const).find((x) => x === a2);
+        if (choice) ctx.me = await av.setAvailability(me, choice, elder.tz);
+        const c = await availabilityCard(ctx);
+        if (msgId) await edit(chatId, msgId, c.html, c.buttons); else await send(chatId, c.html, c.buttons);
+        await answerCallback(cb.id, choice === "free" ? "You're free: KaiseHo can connect her to you" : choice ? "Marked busy: KaiseHo won't ring you (except emergencies)" : "");
+        return;
+      }
       case "ack": {
         if (!alert) break;
         if (alert.status !== "open") { await answerCallback(cb.id, `Already handled by ${alert.ackedBy?.replace("family:mem_", "") ?? "the family"} ✓`); return; }
@@ -746,6 +890,36 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>): Prom
         return;
       }
       case "tn": takePending(chatId); await edit(chatId, msgId, "👍 Okay, not sent."); await answerCallback(cb.id, ""); return;
+      case "hs": {
+        const part = (cb.data ?? "").split(":")[3];
+        if (!a2 || !part) break;
+        const { claimShift } = await import("./admission");
+        const ok = await claimShift(elder, a2, part, me.name);
+        await answerCallback(cb.id, ok ? "Thank you 🙏 the family can see you've got it" : "Someone already took that one");
+        return;
+      }
+      case "dv": {
+        if (!alert || !a2) break;
+        const { castVote } = await import("./decisions");
+        const r = await castVote(alert.alertId, me.name, a2 as "y" | "n" | "u");
+        await answerCallback(cb.id, r ? (r.decided ? `Decided: ${r.decided}` : `Your vote: ${a2 === "y" ? "Yes" : a2 === "n" ? "No" : "Not sure"}`) : "This vote is closed.");
+        return;
+      }
+      case "aq": {
+        const p = takePending(chatId);
+        if (p?.kind !== "assist" || !p.tool) { await answerCallback(cb.id, "That request expired. Just send it again."); return; }
+        const { FAMILY_TOOLS } = await import("./tools/familyTools");
+        const tool = (FAMILY_TOOLS as Record<string, { spec: unknown }>)[p.tool];
+        const { runTool } = await import("../../control/tiers");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const r = tool ? await runTool(tool.spec as any, { elder_id: elder.elderId, ...(p.args ?? {}) }, { actor: `family:${me.memberId}`, familyId: elder.familyId }) : undefined;
+        const out = r ? (JSON.parse(r.content[0].text) as { ok?: boolean; reason?: string; note?: string; say?: string }) : { ok: false, reason: "unknown action" };
+        const ok = r && !r.isError && out.ok !== false;
+        await edit(chatId, msgId, `${pressedHtml}\n\n${ok ? "✅ <b>Done.</b>" : "⚠️ <b>Couldn't do it.</b>"} <i>${esc(ok ? (out.note ?? "KaiseHo is on it; updates come here.") : out.reason ?? "")} · ${esc(me.name)} · ${now}</i>`);
+        await answerCallback(cb.id, ok ? "Done ✅" : "Couldn't do it");
+        return;
+      }
+      case "az": takePending(chatId); await edit(chatId, msgId, `${pressedHtml}\n\n👍 <i>Okay, nothing done.</i>`); await answerCallback(cb.id, ""); return;
       case "td": { const c = await todayCard(elder); await send(chatId, c.html, c.buttons); await answerCallback(cb.id, ""); return; }
       case "md": { const c = await medsCard(elder); await send(chatId, c.html, c.buttons); await answerCallback(cb.id, ""); return; }
       case "nl": { const c = await needsCard(elder, me); await send(chatId, c.html, c.buttons); await answerCallback(cb.id, ""); return; }
@@ -813,7 +987,12 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>): Prom
         const lines = [`📝 <b>What was said</b>`, esc(t.summary), "", `<b>Shared with the shop:</b> ${esc(t.disclosed.join(" · ") || "nothing yet")}`];
         if (t.turns.length) lines.push("", ...t.turns.slice(0, 14).map((x) => `<b>${x.who}:</b> ${esc(x.text.slice(0, 200))}`), "", "<i>Redacted, and deleted automatically after 24 hours.</i>");
         else lines.push("", "<i>No transcript for this one (simulated call, or already deleted after 24 hours).</i>");
-        await send(chatId, lines.join("\n"));
+        const msgId = await send(chatId, lines.join("\n"));
+        // The chat copy of a transcript is deleted on the same clock as ours (purgeTranscripts).
+        if (msgId && t.turns.length) {
+          const er = await repo.getErrand(elder.elderId, a1);
+          if (er) await repo.putErrand({ ...er, transcriptMessages: [...(er.transcriptMessages ?? []), { chatId, messageId: msgId, sentAt: new Date().toISOString() }].slice(-10) });
+        }
         await answerCallback(cb.id, "");
         return;
       }
@@ -851,6 +1030,26 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>): Prom
         await edit(chatId, msgId, "🧾 <i>Reading it…</i>");
         await replyBill(ctx, await readBillText(p.text, localDate(elder.tz)), false);
         await answerCallback(cb.id, "");
+        return;
+      }
+      case "sg": {
+        if (!a2) break;
+        const { runSuggestion } = await import("./suggestions");
+        const r = await runSuggestion(elder, a2, `family:${me.memberId}`);
+        await edit(chatId, msgId, `${pressedHtml}\n\n${r.ok ? "✅" : "⚠️"} <i>${esc(me.name)}: ${esc(r.label ?? a2)}${r.ok ? " · done" : ` · ${esc(r.error ?? "couldn't do it")}`} · ${now}</i>`);
+        await answerCallback(cb.id, r.ok ? "Done ✅" : (r.error ?? "Couldn't do that").slice(0, 190), !r.ok);
+        return;
+      }
+      case "rd": {
+        if (!a2) break;
+        const { bookRide } = await import("./clinic");
+        try {
+          const r = await bookRide(elder, a2, me.name, `family:${me.memberId}`);
+          await edit(chatId, msgId, `${pressedHtml}\n\n🚗 <i>${esc(me.name)} asked KaiseHo to book ${esc(r.vendorName)}: pick-up ${r.pickup} · ${now}. You'll get the confirmation here.</i>`);
+          await answerCallback(cb.id, `Calling ${r.vendorName} 🚗`);
+        } catch (err) {
+          await answerCallback(cb.id, (err as Error).message.slice(0, 190), true);
+        }
         return;
       }
       case "bk": {

@@ -396,7 +396,7 @@ export function AboutBento() {
         </h2>
       </Reveal>
 
-      <div className="mt-14 grid gap-4 md:grid-cols-3">
+      <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-3">
         {/* languages: her own words, cycling */}
         <Reveal className="h-full">
           <div className={cx(tile, "min-h-[360px]")}>

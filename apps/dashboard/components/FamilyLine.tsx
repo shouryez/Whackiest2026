@@ -48,7 +48,7 @@ function BridgeCard({ b, onDone }: { b: Bridge; onDone: () => void }) {
         <Badge tone={b.status === "live" ? "forest" : b.status === "ringing" ? "saffron" : b.status === "failed" ? "danger" : "neutral"}>{b.status === "live" ? "● live" : b.status}</Badge>
       </div>
       {b.kind === "emergency" && <p className="mt-2 text-[12.5px] text-muted">{b.reason}</p>}
-      <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {b.legs.map((l) => (
           <div key={l.legId} className="flex items-center gap-2.5 rounded-xl bg-paper/80 px-3 py-2 ring-1 ring-sand">
             <Glyph name={l.role} size="sm" />
@@ -90,7 +90,7 @@ export function FamilyLineBoard({ elderId, n }: { elderId: string; n: string }) 
   const { bump } = useLive();
   const [question, setQuestion] = useState("");
   const [record, setRecord] = useState(false);
-  if (!data) return <div className="grid gap-5 lg:grid-cols-12"><Skeleton className="h-56 lg:col-span-8" /><Skeleton className="h-56 lg:col-span-4" /><Skeleton className="h-72 lg:col-span-12" /></div>;
+  if (!data) return <div className="grid grid-cols-1 gap-5 lg:grid-cols-12"><Skeleton className="h-56 lg:col-span-8" /><Skeleton className="h-56 lg:col-span-4" /><Skeleton className="h-72 lg:col-span-12" /></div>;
   const kids = data.members.filter((m) => (m.role === "primary" || m.role === "secondary") && m.hasPhone);
   const grandkid = data.members.find((m) => m.role === "grandchild");
   const go = async (path: string, body?: unknown) => { await post(path, body); reload(); bump(); };
@@ -112,10 +112,10 @@ export function FamilyLineBoard({ elderId, n }: { elderId: string; n: string }) 
         </Card>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-8">
           <CardHeader icon={PhoneForwarded} tone="saffron" kicker={data.twilio ? "Real phone calls · from KaiseHo's number · no app needed" : "Simulated (Twilio not set up) · the flow still plays out"} title={`Talk to ${n}, right now`} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {kids.map((k) => (
               <Action key={k.memberId} icon="connect" title={`Connect ${k.name} ↔ ${n}`} sub={`${k.name}'s phone (${k.phone}) rings first; ${n}'s rings the moment ${k.name} picks up.`} onClick={() => go(`/elders/${elderId}/line/connect`, { memberId: k.memberId })} tone="saffron" />
             ))}
@@ -134,7 +134,7 @@ export function FamilyLineBoard({ elderId, n }: { elderId: string; n: string }) 
 
       <Card>
         <CardHeader icon={Users} tone="rose" kicker="Every leg updates live, here and on Telegram" title="On the line" />
-        {active.length ? <div className="grid gap-3 lg:grid-cols-2">{active.map((b) => <BridgeCard key={b.bridgeId} b={b} onDone={reload} />)}</div>
+        {active.length ? <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{active.map((b) => <BridgeCard key={b.bridgeId} b={b} onDone={reload} />)}</div>
           : <Empty icon={PhoneForwarded} title="No family call right now">Tap “Connect” above, or ask Claude: “connect me with {n}”.</Empty>}
         {past.length > 0 && (
           <div className="mt-4 divide-y divide-sand border-t border-sand pt-1">
@@ -150,10 +150,10 @@ export function FamilyLineBoard({ elderId, n }: { elderId: string; n: string }) 
         )}
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-8">
           <CardHeader icon={Bot} tone="navy" kicker="One call, several specialists · each with its own voice" title="KaiseHo's agent team" />
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {data.team.map((a) => (
               <div key={a.id} className="flex items-start gap-3 rounded-2xl bg-paper/70 p-3 ring-1 ring-sand">
                 <Glyph name={["saathi", "sehat", "chaukidar", "munshi", "dukaan", "clinic", "setu"].includes(a.id) ? a.id : "bot"} size="lg" />

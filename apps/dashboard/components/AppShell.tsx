@@ -2,9 +2,10 @@
 import { ThemeFx } from "./ThemeFx";
 import {
   Bell, BookOpen, CalendarHeart, Command, PanelLeftClose, PanelLeftOpen, HeartPulse, LayoutGrid, Lock, Menu, MessageSquareText, Moon, PhoneCall,
-  PhoneOutgoing, Play, Plug, Radio, ScrollText, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, UserPlus, Users, Workflow, X, House, PhoneForwarded, type LucideIcon,
+  PhoneOutgoing, Play, Plug, Radio, ScrollText, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, UserPlus, Users, Workflow, X, House, PhoneForwarded, HeartHandshake, Activity, ScanEye, Siren, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { API } from "@/lib/api";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, post, type Alert, type Integrations } from "@/lib/api";
@@ -13,6 +14,7 @@ import { timeAgo } from "@/lib/format";
 import { useApi, useLive } from "@/lib/live";
 import { AmmaPortrait } from "./AmmaPortrait";
 import { cx } from "./ui";
+import { AskChat } from "@/components/AskChat";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; hint?: string };
 export const NAV: { group: string; items: NavItem[] }[] = [
@@ -21,6 +23,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     { href: "/app/health", label: "Health", icon: HeartPulse, hint: "medicines, readings, doctor" },
     { href: "/app/calls", label: "Calls", icon: PhoneCall, hint: "every call, style, schedule" },
     { href: "/app/wellbeing", label: "Wellbeing", icon: Sparkles, hint: "mood, patterns, insights" },
+    { href: "/app/people", label: "People", icon: HeartHandshake, hint: "who she talks about, loneliness" },
   ] },
   { group: "The family", items: [
     { href: "/app/errands", label: "Errands", icon: PhoneOutgoing, hint: "KaiseHo phones her shops" },
@@ -34,6 +37,9 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   ] },
   { group: "Behind the scenes", items: [
     { href: "/live", label: "Live Ops", icon: Radio, hint: "tool calls as they happen" },
+    { href: "/app/xray", label: "Call X-ray", icon: ScanEye, hint: "the whole pipeline, live or replayed" },
+    { href: "/app/emergencies", label: "Emergency timeline", icon: Siren, hint: "every second after an urgent alert" },
+    { href: `${API}/monitor`, label: "Monitor", icon: Activity, hint: "live traffic, errors, latency" },
     { href: "/app/privacy", label: "Privacy & trust", icon: Lock },
     { href: "/app/audit", label: "Audit log", icon: ScrollText },
     { href: "/app/connect", label: "Connect Claude", icon: Plug, hint: "MCP for the family" },
@@ -96,7 +102,7 @@ function Sidebar({ onNavigate, mini = false, onToggle }: { onNavigate?: () => vo
   const path = usePathname();
   const { data: alerts } = useApi<Alert[]>("/alerts");
   const urgent = (alerts ?? []).filter((a) => a.status === "open" && (a.severity === "urgent" || a.severity === "emergency")).length;
-  const { elderId, elders, elder, setElderId } = useElder();
+  const { elderId, elders, elder, setElderId, p } = useElder();
   const { data: errands } = useApi<{ errands: { status: string }[] }>(`/elders/${elderId}/errands`);
   const { data: ov } = useApi<{ members?: { name: string; role: string }[]; elders: { elder: { elderId: string }; ring: "green" | "amber" | "red" | "grey"; liveCall: unknown }[] }>("/family/overview");
   const waiting = (errands?.errands ?? []).filter((e) => e.status === "awaiting_approval").length;
@@ -155,7 +161,7 @@ function Sidebar({ onNavigate, mini = false, onToggle }: { onNavigate?: () => vo
 
       {NAV.map((g) => (
         <div key={g.group} className={cx("mt-5", mini && "w-full")}>
-          {mini ? <span className="mx-auto mb-2 block h-px w-8 bg-white/15" /> : <p className="mb-1.5 px-3 font-mono text-[10px] tracking-[0.16em] text-[var(--k-side-muted)] uppercase opacity-80">{g.group}</p>}
+          {mini ? <span className="mx-auto mb-2 block h-px w-8 bg-white/15" /> : <p className="mb-1.5 px-3 font-mono text-[10px] tracking-[0.16em] text-[var(--k-side-muted)] uppercase opacity-80">{g.group === "Her day" ? `${p.Her} day` : g.group}</p>}
           {g.items.map(({ href, label, icon: Icon }) => {
             const active = href === "/app" ? path === "/app" : path.startsWith(href);
             const count = label === "Alerts & safety" ? urgent : label === "Errands" ? waiting : 0;
@@ -437,6 +443,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <AlertsDrawer open={drawer} onClose={() => setDrawer(false)} />
+      <AskChat />
     </div>
   );
 }

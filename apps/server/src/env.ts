@@ -39,6 +39,8 @@ const EnvSchema = z.object({
   TWILIO_ACCOUNT_SID: z.string().optional(),
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_PHONE_NUMBER: z.string().optional(),
+  /** WhatsApp sender for alerts, e.g. the Twilio sandbox whatsapp:+14155238886 (optional). */
+  TWILIO_WHATSAPP_FROM: z.string().optional(),
   /** Secret header ElevenLabs sends on the inbound-call webhook (set by setup:elevenlabs). */
   ELEVENLABS_INIT_SECRET: z.string().optional(),
   /** Specialist agents (agent team): set by setup:elevenlabs. */
@@ -63,6 +65,10 @@ const EnvSchema = z.object({
   /** Vision model for prescription photos (defaults to LLM_MODEL). */
   LLM_VISION_MODEL: z.string().optional(),
   ELEVENLABS_DIGEST_VOICE_ID: z.string().optional(),
+  /** Sunday family podcast: the two hosts' voices (default: the digest voice and Nishant), and whether to send it every Sunday. */
+  PODCAST_VOICE_A: z.string().optional(),
+  PODCAST_VOICE_B: z.string().optional(),
+  PODCAST_WEEKLY: bool.default("false"),
   ELEVENLABS_TTS_MODEL: z.string().default("eleven_multilingual_v2"),
   /** Digest MP3 via ElevenLabs TTS costs credits (~800 chars each). Off = browser voice on the dashboard. */
   DIGEST_AUDIO: bool.default("false"),
@@ -83,6 +89,9 @@ const EnvSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   LLM_MODEL: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
+  /** OpenRouter (OpenAI-compatible gateway): automatic fallback when the main provider fails, e.g. Gemini isn't offered in the server's region. */
+  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_MODEL: z.string().default("google/gemini-2.5-flash-lite"), // cheap, reads images; free option: nvidia/nemotron-3.5-super-vl:free
 
   /** Local scheduler (setTimeout/interval) for daily calls, reminders, callbacks, retries. Off in demo by default. */
   ENABLE_DAILY_CALLS: bool.default("false"),
@@ -107,7 +116,14 @@ const EnvSchema = z.object({
   BEDROCK_MODEL_ID: z.string().optional(),
 
   TRANSCRIPT_RETENTION_HOURS: z.coerce.number().default(24),
-  RETRY_MINUTES: z.coerce.number().default(15),
+  /** After a call's results are saved, delete the conversation (transcript + any audio) at ElevenLabs. */
+  ELEVENLABS_FORGET_CONVERSATIONS: bool.default("true"),
+  /** One Telegram message on the primary child's phone that updates live during each call. */
+  TELEGRAM_CALL_TICKER: bool.default("true"),
+  /** The demo "Reset" wipes the whole database. Off by default on a saved database (sqlite/dynamo); on for in-memory. */
+  ALLOW_DEMO_RESET: z.string().optional().transform((v) => (v === undefined ? undefined : v === "true" || v === "1")),
+  /** Where the server physically is, shown honestly on the Privacy page, e.g. "Azure East Asia, Hong Kong". */
+  DATA_LOCATION: z.string().optional(),  RETRY_MINUTES: z.coerce.number().default(15),
   TIMEZONE_DEFAULT: z.string().default("Asia/Kolkata"),
 });
 

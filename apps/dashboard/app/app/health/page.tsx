@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AmmaPortrait } from "@/components/AmmaPortrait";
-import { AppointmentsCard, PrescriptionCard } from "@/components/CareCards";
+import { AppointmentsCard, HospitalModeCard, PrescriptionCard } from "@/components/CareCards";
 import { HealthCard } from "@/components/HealthCard";
 import { HealthCardQR } from "@/components/Insight";
 import { MedicinesPanel } from "@/components/Panels";
@@ -125,7 +125,7 @@ function BPWave({ series }: { series: VitalPoint[] }) {
 }
 
 export default function HealthPage() {
-  const { elderId, n } = useElder();
+  const { elderId, n, p } = useElder();
   const { data: trend } = useApi<TrendPoint[]>(`/elders/${elderId}/trends?days=14`);
   const { data: vitals } = useApi<Vitals>(`/elders/${elderId}/vitals`);
   const { data: health } = useApi<HealthData>(`/elders/${elderId}/health`);
@@ -154,15 +154,15 @@ export default function HealthPage() {
   return (
     <div className="space-y-6">
       {/* ---------- row 1: hero + medicines ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section className="k-hcard k-hcard-hero relative min-h-[300px] overflow-hidden p-7 lg:col-span-7">
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-[58%] [mask-image:linear-gradient(90deg,transparent,#000_35%)]">
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-[52%] [mask-image:linear-gradient(90deg,transparent,#000_40%)]">
             <AmmaPortrait elderId={elderId} live={Boolean(card?.liveCall)} ring={card?.ring ?? "grey"} label={false} zoom={1.5} className="!aspect-auto h-full w-full !rounded-none" />
           </div>
-          <div className="relative flex h-full max-w-[56%] flex-col">
+          <div className="relative flex h-full max-w-[50%] flex-col">
             <p className="font-mono text-[10.5px] tracking-[0.16em] text-muted uppercase">Health · {n}</p>
-            <h1 className="mt-3 text-[clamp(1.9rem,3.2vw,2.7rem)] leading-[1.05] font-normal tracking-[-0.04em]">Her readings, straight from her own machine.</h1>
-            <p className="mt-3 text-[13px] leading-relaxed text-muted">She reads the number aloud in her daily call and KaiseHo writes it down. It never diagnoses or changes a dose.</p>
+            <h1 className="mt-3 text-[clamp(1.9rem,3.2vw,2.7rem)] leading-[1.05] font-normal tracking-[-0.04em]">{p.Her} readings, straight from {p.her} own machine.</h1>
+            <p className="mt-3 text-[13px] leading-relaxed text-muted">{p.She} read{p.s} the number aloud in {p.her} daily call and KaiseHo writes it down. It never diagnoses or changes a dose.</p>
             <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-6">
               <div>
                 <p className="text-[11.5px] text-muted">Looking after</p>
@@ -178,7 +178,7 @@ export default function HealthPage() {
       </div>
 
       {/* ---------- row 2: three readings ---------- */}
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {/* refill */}
         <section className="k-hcard flex min-h-[290px] flex-col p-6">
           <div className="flex -space-x-2">{[0, 1, 2].map((k) => <span key={k} className={cx("grid size-9 place-items-center rounded-full border-2 border-[var(--k-hcard-bg)]", ["bg-[#ffd7c2] text-[#b5521b]", "bg-[#d3ebea] text-[#1d6f73]", "bg-[#e2e3f6] text-[#4c4fa0]"][k])}><Pill className="size-4" /></span>)}</div>
@@ -244,14 +244,14 @@ export default function HealthPage() {
 
       {/* ---------- medicines and appointments ---------- */}
       <h2 className="pt-2 text-[1.25rem] font-medium tracking-[-0.03em]">Medicines &amp; appointments</h2>
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7"><MedicinesPanel elderId={elderId} /></div>
-        <div className="lg:col-span-5"><AppointmentsCard elderId={elderId} name={n} /></div>
+        <div className="space-y-5 lg:col-span-5"><AppointmentsCard elderId={elderId} name={n} /><HospitalModeCard elderId={elderId} name={n} /></div>
       </div>
 
       {/* ---------- detailed readings ---------- */}
       <h2 className="pt-2 text-[1.25rem] font-medium tracking-[-0.03em]">Every reading</h2>
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <CardHeader icon={Droplet} tone="teal" kicker={sugar?.latest ? `Latest: ${sugar.latest.text}` : "Blood sugar"} title="Sugar readings" />
@@ -273,7 +273,7 @@ export default function HealthPage() {
 
       {/* ---------- papers ---------- */}
       <h2 className="flex items-center gap-2 pt-2 text-[1.25rem] font-medium tracking-[-0.03em]"><FileText className="size-5 text-muted" />Papers for the doctor</h2>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <PrescriptionCard elderId={elderId} />
         <HealthCardQR elderId={elderId} name={n} />
       </div>

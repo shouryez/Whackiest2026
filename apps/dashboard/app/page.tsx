@@ -22,14 +22,14 @@ function Problem() {
   const unsaid = ["the skipped BP tablet", "the knee getting worse", "three dinners alone", "the “CBI officer” yesterday"];
   return (
     <section id="problem" className="relative mx-auto max-w-[1280px] px-4 py-28 sm:px-6">
-      <div className="grid items-end gap-10 lg:grid-cols-[1.1fr_1fr]">
+      <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-[1.1fr_1fr]">
         <Reveal>
           <p className="text-[13px] font-medium text-muted">Every Sunday call</p>
           <h2 className="mt-3 text-[clamp(2.3rem,5vw,4.2rem)] leading-[0.98] font-semibold tracking-[-0.045em]">“Sab theek hai, <span className="font-serif font-normal text-saffron italic">beta.”</span></h2>
           <p className="mt-5 max-w-[46ch] text-[16.5px] leading-relaxed text-muted">She doesn&apos;t want to worry you. So the weekly call leaves out the things that matter.</p>
         </Reveal>
         <Reveal delay={0.1}>
-          <ul className="grid gap-2.5 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {unsaid.map((u, i) => (
               <motion.li key={u} initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 + i * 0.08 }}
                 className="flex items-center gap-3 rounded-[14px] border border-sand bg-paper px-4 py-3 text-[14.5px] font-medium shadow-[var(--shadow-card)]">
@@ -39,7 +39,7 @@ function Problem() {
           </ul>
         </Reveal>
       </div>
-      <div className="mt-14 grid gap-px overflow-hidden rounded-[22px] border border-sand bg-sand sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-14 grid grid-cols-1 gap-px overflow-hidden rounded-[22px] border border-sand bg-sand sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s, i) => (
           <Reveal key={s.l} delay={i * 0.06} className="bg-paper p-6">
             <p className="text-[2.6rem] leading-none font-semibold tracking-[-0.045em]"><Counter to={s.n} prefix={s.p} suffix={s.s} decimals={s.d ?? 0} /></p>
@@ -81,7 +81,7 @@ function AppPreview() {
       <div ref={ref} className="mt-14 [perspective:1600px]">
         <motion.div style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}>
           <BrowserFrame>
-            <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[1.35fr_1fr]">
+            <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-[1.35fr_1fr]">
               <div className="k-glass rounded-[18px] p-5">
                 <p className="text-[12.5px] text-muted">Amma · Lakshmi, 68 · Mysuru</p>
                 <p className="mt-3 text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.05] font-semibold tracking-[-0.04em]">Amma is having a <span className="font-serif font-normal text-saffron italic">good</span> day.</p>
@@ -119,7 +119,7 @@ function TwoDoors() {
         <p className="mt-5 max-w-[56ch] text-[16.5px] leading-relaxed text-muted">The same MCP server answers Amma&apos;s voice agent on the phone and her son&apos;s Claude on his laptop, with a control layer in between that decides what each door may do.</p>
       </Reveal>
       <Reveal className="mt-12">
-        <div className="relative grid items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="relative grid grid-cols-1 items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
           <div className="k-glass rounded-[22px] p-5">
             <p className="flex items-center gap-2 text-[12.5px] font-medium text-muted"><Phone className="size-3.5" />Amma&apos;s keypad phone · /mcp/agent</p>
             <div className="mt-4 space-y-2">
@@ -167,7 +167,7 @@ function Trust() {
         <p className="text-[13px] font-medium text-muted">Dignity by design</p>
         <h2 className="mt-3 text-[clamp(2.3rem,5vw,4.2rem)] leading-[0.98] font-semibold tracking-[-0.045em]">Built <span className="font-serif font-normal italic">with</span> her, not <span className="font-serif font-normal text-saffron italic">about</span> her.</h2>
       </Reveal>
-      <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {items.map((x, i) => (
           <Reveal key={x.t} delay={i * 0.06}>
             <div className="k-glass h-full rounded-[22px] p-5">

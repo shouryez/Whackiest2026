@@ -1,6 +1,6 @@
 "use client";
 import { BellRing, CalendarHeart, FileCheck2, PartyPopper } from "lucide-react";
-import { OccasionsCard, PensionCard, RemindersCard } from "@/components/LifeCards";
+import { HealthCoverCard, OccasionsCard, PensionCard, RemindersCard } from "@/components/LifeCards";
 import { PageTitle, StatRow } from "@/components/ui";
 import { useElder } from "@/lib/elder";
 import { useApi } from "@/lib/live";
@@ -25,10 +25,13 @@ export default function LifePage() {
         { label: "Festivals · 60 days", value: festivals, foot: "greetings in her call", icon: CalendarHeart, tone: "teal" },
         { label: "Life certificate", value: <span className="text-[1.35rem]">{penWord}</span>, foot: pen?.window.open && pen.status !== "done" ? "left in the November window" : "Jeevan Pramaan", icon: FileCheck2, tone: pen?.status === "done" ? "forest" : "navy" },
       ]} />
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <RemindersCard elderId={elderId} name={n} />
         <OccasionsCard elderId={elderId} name={n} />
         <PensionCard elderId={elderId} name={n} />
+      </div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <HealthCoverCard elderId={elderId} name={n} />
       </div>
     </div>
   );

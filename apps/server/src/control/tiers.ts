@@ -151,7 +151,7 @@ export async function runTool<A extends Record<string, unknown>>(
     emit(
       "tool.called",
       elder.familyId,
-      { tool: spec.name, tier: spec.tier, label, actor: ctx.actor, ms: Date.now() - started, args: redactDeep(args), result: redactDeep(result) },
+      { tool: spec.name, tier: spec.tier, label, actor: ctx.actor, ms: Date.now() - started, callId, args: redactDeep(args), result: redactDeep(result) },
       elderId,
     );
     return { content: [{ type: "text", text }] };

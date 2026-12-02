@@ -6,7 +6,7 @@ import { z } from "zod";
 import { env } from "./env";
 import { elevenLabsReady } from "./engine/calls";
 import { llmEnabled } from "./engine/llm";
-import { setTelegramCommands, setTelegramWebhook, telegramEnabled } from "./engine/notify/telegram";
+import { setTelegramCommands, setTelegramWebhook, setTelegramMenuApp, telegramEnabled } from "./engine/notify/telegram";
 import { BOT_COMMANDS } from "./packs/kaiseho/telegramBot";
 import { handleElevenLabsWebhook } from "./engine/postcall";
 import { handleAgentMcp } from "./mcp/agentServer";
@@ -25,6 +25,16 @@ import { DEMO, seedDemo } from "./packs/kaiseho/seed";
 import { getRepo } from "./repo";
 import { SqliteRepo } from "./repo/sqliteRepo";
 import { watchApi, watchWebhook } from "./routes/watch";
+import { backupNow, startBackupJob } from "./engine/backup";
+import { metricsMiddleware } from "./engine/metrics";
+import { careApi } from "./routes/care";
+import { xrayApi } from "./routes/xray";
+import { startCareWatch } from "./packs/kaiseho/careWatch";
+import { startTraceRecorder } from "./packs/kaiseho/traces";
+import { startCallTicker } from "./packs/kaiseho/callTicker";
+import { monitorRoutes } from "./routes/monitor";
+import { tgAppRoutes } from "./routes/tgapp";
+import { chatApi } from "./routes/chat";
 import { readAudio } from "./engine/tts";
 import { startDigestTicker } from "./packs/kaiseho/digest";
 import { initJobs } from "./packs/kaiseho/jobs";
@@ -35,6 +45,10 @@ import { clipRoute, twilioRoutes } from "./routes/twilio";
 import { initiationData } from "./packs/kaiseho/inbound";
 
 const app = new Hono();
+// Observability: time and count every request (Brownie Challenge 3). Must come before all routes.
+app.use("*", metricsMiddleware);
+app.route("/monitor", monitorRoutes);
+app.route("/tg/app", tgAppRoutes);
 const repo = getRepo();
 
 // ---------- auth ----------
@@ -58,6 +72,8 @@ const clinicAuth = requireToken(() => env.CLINIC_MCP_TOKEN);
 const errandAuth = requireToken(() => env.ERRAND_MCP_TOKEN);
 
 // ---------- health ----------
+// The dashboard (another origin) checks this to show "server online" on the Connect page.
+app.use("/health", cors({ origin: (o) => o ?? "*", allowMethods: ["GET"] }));
 app.get("/health", async (c) =>
   c.json({
     ok: true, service: "ek-call-server", pack: "kaiseho", dataStore: env.DATA_STORE, demoMode: env.DEMO_MODE,
@@ -141,9 +157,9 @@ app.post("/internal/test/schedule-call", internalAuth, async (c) => {
   const backend = await scheduleJob(`test-call-${Date.now()}`, when, { type: "call", elderId: DEMO.elderId, reason: "quicktest" });
   return c.json({ ok: true, backend, at: when.toISOString() });
 });
-app.post("/internal/demo/seed", internalAuth, async (c) => { await seedDemo({ resetEvents: true }); return c.json({ ok: true }); });
+app.post("/internal/demo/seed", internalAuth, async (c) => { const backup = backupNow("before-reset"); await seedDemo({ resetEvents: true }); return c.json({ ok: true, backup }); });
 app.post("/internal/telegram/set-webhook", internalAuth, async (c) =>
-  c.json({ ok: await setTelegramWebhook(`${env.PUBLIC_BASE_URL}/webhooks/telegram/${env.TELEGRAM_WEBHOOK_SECRET}`), commands: await setTelegramCommands(BOT_COMMANDS) }));
+  c.json({ ok: await setTelegramWebhook(`${env.PUBLIC_BASE_URL}/webhooks/telegram/${env.TELEGRAM_WEBHOOK_SECRET}`), commands: await setTelegramCommands(BOT_COMMANDS), menuApp: await setTelegramMenuApp(`${env.PUBLIC_BASE_URL}/tg/app`) }));
 
 // ---------- media (digest MP3s; family token via ?token= so <audio> can play it) ----------
 app.get("/media/digests/:file", familyAuth, async (c) => {
@@ -177,6 +193,9 @@ app.use("/api/*", cors({ origin: (o) => o ?? "*", allowHeaders: ["Authorization"
 app.use("/api/*", async (c, next) => (c.req.method === "OPTIONS" ? next() : familyAuth(c, next)));
 app.route("/api", api);
 app.route("/api", watchApi);
+app.route("/api", chatApi);
+app.route("/api", careApi);
+app.route("/api", xrayApi);
 
 app.notFound((c) => c.json({ error: "not found" }, 404));
 app.onError((err, c) => {
@@ -188,7 +207,17 @@ app.onError((err, c) => {
 // Seed only an empty store: on DynamoDB a restart must never wipe real history.
 if (env.DEMO_MODE && !(await repo.getFamily(DEMO.familyId))) await seedDemo();
 startPurgeJob();
+startBackupJob();
+startCareWatch();
+startTraceRecorder();
+startCallTicker();
 await initJobs();
+{
+  // Re-arm reminder and callback calls saved before this restart (local timers live in memory).
+  const { restoreReminders } = await import("./packs/kaiseho/reminders");
+  const r = await restoreReminders().catch((err) => { console.error("[reminders] restore", err); return null; });
+  if (r && (r.rearmed || r.late || r.missed)) console.log(`[reminders] restored after restart: ${r.rearmed} scheduled, ${r.late} placed late, ${r.missed} missed (family told)`);
+}
 startDailyTicker();
 startDigestTicker();
 startErrandSweeper();

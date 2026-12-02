@@ -31,7 +31,7 @@ import { localToUtc } from "./reminders";
 export const KIND_LABEL: Record<VendorKind, string> = { gas: "Gas agency", chemist: "Chemist", grocery: "Grocery store", repair: "Repairs", lab: "Lab", driver: "Driver", other: "Shop" };
 export const KIND_ICON: Record<VendorKind, string> = { gas: "🔥", chemist: "💊", grocery: "🧺", repair: "🔧", lab: "🧪", driver: "🛺", other: "🏪" };
 const KIND_NEED: Partial<Record<VendorKind, NeedCategory>> = { gas: "gas", chemist: "medicine", grocery: "groceries", repair: "repair" };
-export const ERRAND_LIMITS = { perElderPerDay: 6, perVendorPerDay: 3, maxAttempts: 3, maxCallbacks: 2, approvalHours: 12, callTimeoutMin: 10, simDelayMs: 6000 };
+export const ERRAND_LIMITS = { perElderPerDay: 6, perVendorPerDay: 3, maxAttempts: 3, maxCallbacks: 2, approvalHours: 12, approvalReminderHours: [2, 6], maxReschedules: 2, callTimeoutMin: 10, simDelayMs: 6000 };
 const OPEN_DEFAULT = { open: "09:00", close: "20:00" };
 const ACTIVE: ErrandStatus[] = ["awaiting_approval", "queued", "calling", "callback"];
 export const isActive = (e: Errand) => ACTIVE.includes(e.status);
@@ -147,6 +147,7 @@ const addressShort = (elder: Elder) => (elder.address && !elder.address.startsWi
 
 function intentGoal(e: Errand): string {
   const what = itemsText(e);
+  if (e.reschedules) return `This is NOT a new order. Ask them to move the existing booking (${what}) to: ${e.rescheduleWanted}. Get the new day and time window and confirm it with them. If they can't, ask what time they can do.`;
   if (e.intent === "ask") return `Ask this and get a clear answer: "${what}". Do not order anything.`;
   switch (e.kind) {
     case "gas": return "Book a gas cylinder refill for home delivery. Get the delivery day and time window, the price, and the booking number if they give one.";
@@ -420,6 +421,9 @@ export interface CreateErrandInput {
   /** The family's (or her) own words for the shop agent. */
   instructions?: string;
   options?: ErrandOptions;
+  /** Move an earlier booking instead of ordering (rescheduleErrand). */
+  reschedules?: string;
+  rescheduleWanted?: string;
 }
 
 /** Family instructions: her privacy rules still apply (no OTPs, account numbers, Aadhaar…). */
@@ -469,7 +473,7 @@ export async function createErrand(elder: Elder, input: CreateErrandInput): Prom
   const e: Errand = {
     elderId: elder.elderId, familyId: elder.familyId, errandId: newId("err"), vendorId: v.vendorId, vendorName: v.name, kind: v.kind, intent: input.intent,
     items: input.intent === "order" ? items : [], question: input.intent === "ask" ? question : undefined, preferredWindow: input.preferredWindow ? redactPII(input.preferredWindow).slice(0, 60) : undefined,
-    payment: input.payment ?? "cash_on_delivery", requestedBy: input.requestedBy, status: "awaiting_approval", attempts: [], disclosed: [], createdAt: nowIso(), updatedAt: nowIso(),
+    reschedules: input.reschedules, rescheduleWanted: input.rescheduleWanted, payment: input.payment ?? "cash_on_delivery", requestedBy: input.requestedBy, status: "awaiting_approval", attempts: [], disclosed: [], createdAt: nowIso(), updatedAt: nowIso(),
     callAfter: input.callAfter,
     instructions: cleanInstructions(input.instructions),
     options: await cleanOptions(elder, input.options),
@@ -668,6 +672,7 @@ export async function recordBooked(elder: Elder, errandId: string, o: { etaLocal
     summary: `Booked with ${e.vendorName}: ${etaSpoken}${o.price ? `, ₹${o.price}` : ""}.`,
     etaLocalIso: eta, etaSpoken: clean(etaSpoken).slice(0, 80), price: o.price, reference: o.reference ? clean(o.reference).slice(0, 20) : undefined,
   });
+  if (e.reschedules) await replaceBooking(elder, e);
   if (e.kind === "lab") await (await import("./careplus")).onLabErrand(elder, e).catch(() => {});
   if (eta) await automationEvent(elder, "errand.booked", { shop: e.vendorName, kind: e.kind, eta, etaText: o.etaText }, { note: `Added "${e.kind === "gas" ? "Gas cylinder" : "Delivery"} from ${e.vendorName}" (${etaSpoken}) to the family calendar` }).catch(() => []);
   // Her list: the shop is arranging it (she hears the details from errands_note, not twice).
@@ -750,7 +755,7 @@ export async function resolveSilentCall(elderId: string, errandId: string, summa
 }
 
 /** Delivered: confirmed by her in a call, or by the family. Not arrived after the ETA → a pre-approved "where is it?" call. */
-export async function markDelivered(elder: Elder, errandId: string, by: "elder" | "family", arrived = true, note?: string, byName = by === "elder" ? elder.preferredName : "the family"): Promise<{ errand: Errand; followUp?: Errand; alerted?: boolean }> {
+export async function markDelivered(elder: Elder, errandId: string, by: "elder" | "family", arrived = true, note?: string, byName = by === "elder" ? elder.preferredName : "the family", fixed?: boolean): Promise<{ errand: Errand; followUp?: Errand; alerted?: boolean; notFixed?: boolean }> {
   const repo = getRepo();
   const e = await getOrThrow(elder, errandId);
   if (e.status === "delivered") return { errand: e };
@@ -765,6 +770,20 @@ export async function markDelivered(elder: Elder, errandId: string, by: "elder" 
     }
     await refreshErrandCards(e, elder);
     if (e.kind === "lab") await (await import("./careplus")).onLabErrand(elder, e).catch(() => {});
+    // Repairs: they came, but is it actually working? If not, offer the family a "come back" visit.
+    if (e.kind === "repair" && fixed !== undefined) {
+      e.repairFixed = fixed;
+      await repo.putErrand(e);
+      if (!fixed) {
+        const said = note ? redactPII(note).slice(0, 160) : "";
+        const { errand: again } = await createErrand(elder, {
+          vendorId: e.vendorId, intent: "order", requestedBy: "elder", items: e.items,
+          instructions: `Their visit${e.outcome?.etaSpoken ? ` (${e.outcome.etaSpoken})` : ""} didn't fix it${said ? `: she says "${said}"` : ""}. Ask them to come back and fix it properly, and whether there's any charge for the second visit.`,
+        });
+        await createAlert({ elder, severity: "watch", type: "errand", title: `${elder.preferredName} says the ${itemsText(e)} still isn't working`, body: `${e.vendorName} came, but it isn't fixed${said ? `: “${said}”` : ""}. Approve the "come back" request to have KaiseHo call them again.`, data: { errandId: again.errandId } });
+        return { errand: e, followUp: again, notFixed: true };
+      }
+    }
     return { errand: e };
   }
   const said = note ? redactPII(note).slice(0, 160) : "";
@@ -837,13 +856,57 @@ export async function errandsNote(elder: Elder, today = localDate(elder.tz)): Pr
     parts.push(`Tell her: ${e.vendorName} will ${e.kind === "repair" ? "come to fix" : e.kind === "lab" ? "come for" : "bring"} the ${e.kind === "gas" ? "gas cylinder" : itemsText(e)} ${e.outcome?.etaSpoken ? `(${e.outcome.etaSpoken})` : "soon"}.${e.kind === "gas" ? " The delivery person will ask for a code from her SMS: she should give it only to that person at her door, never on a phone call." : ""}`);
   }
   for (const e of booked.filter((x) => x.elderTold && (!x.outcome?.etaLocalIso || x.outcome.etaLocalIso.slice(0, 10) <= today))) {
+    if (e.kind === "repair") {
+      parts.push(`Ask her: did ${e.vendorName} come to fix the ${itemsText(e)}, and is it working properly now? Then call confirm_errand_delivered with errand_id=${e.errandId} (arrived true/false, fixed true/false, note = what she said).`);
+      continue;
+    }
     parts.push(`Ask her: did the ${e.kind === "gas" ? "gas cylinder" : itemsText(e)} from ${e.vendorName} come? Then call confirm_errand_delivered with errand_id=${e.errandId} (arrived true/false, note = what she said).${e.kind === "chemist" ? " Ask her to read the name on the strip; if it's not the medicine she takes, arrived=false and say what it says." : ""}`);
   }
   const visits = booked.filter((e) => e.outcome?.etaLocalIso && e.outcome.etaLocalIso.slice(0, 10) >= today);
   if (visits.length) {
     parts.push(`Expected at her door: ${visits.map((e) => `${e.vendorName} (${e.outcome!.etaSpoken})`).join("; ")}. If she mentions anyone else at the door claiming to be from a gas company, bank, KYC or "inspection", nobody was booked: call check_scam.`);
   }
+  const upcoming = booked.filter((e) => !e.outcome?.etaLocalIso || e.outcome.etaLocalIso.slice(0, 10) >= today);
+  if (upcoming.length) parts.push(`If she says a booked time doesn't suit her (${upcoming.map((e) => `${e.vendorName}: errand_id=${e.errandId}`).join("; ")}), ask what time would, then call reschedule_errand.`);
+  // She asked for something, nobody approved it in time: tell her kindly instead of leaving her waiting.
+  for (const e of errands.filter((x) => x.status === "cancelled" && x.requestedBy === "elder" && x.approvalReminders !== undefined && !x.elderToldExpired && x.outcome?.summary?.startsWith("No one approved"))) {
+    parts.push(`Tell her gently: the ${e.kind === "gas" ? "gas cylinder" : itemsText(e)} she asked for from ${e.vendorName} couldn't be arranged yet because the family didn't confirm in time; you've reminded them. Ask if she still needs it (if yes, call request_errand again).`);
+  }
   return parts.join(" ") || "none";
+}
+
+/** Her "ask them to come tomorrow evening instead": a pre-approved call to the same shop to move the booking. */
+export async function rescheduleErrand(elder: Elder, errandId: string, wanted: string, byName = elder.preferredName): Promise<Errand> {
+  const repo = getRepo();
+  const e = await getOrThrow(elder, errandId);
+  if (e.status !== "booked") throw new ToolRejected("that errand isn't booked", "there's no booking to move");
+  const when = redactPII(wanted).replace(/\s+/g, " ").trim().slice(0, 80);
+  if (when.length < 3) throw new ToolRejected("what time does she want?", "ask her, e.g. 'tomorrow evening' or 'Saturday after 10'");
+  const chain = (await repo.listErrands(elder.elderId)).filter((x) => x.reschedules && (x.reschedules === e.errandId || x.reschedules === e.reschedules));
+  if (chain.length >= ERRAND_LIMITS.maxReschedules) throw new ToolRejected("it has been moved twice already", "tell her you'll ask the family to sort it out (message_family)");
+  if (chain.some((x) => isActive(x))) throw new ToolRejected("KaiseHo is already asking the shop to move it", "tell her it's in hand");
+  const { errand } = await createErrand(elder, {
+    vendorId: e.vendorId, intent: "order", items: e.items, requestedBy: "system", preApproved: "reschedule",
+    reschedules: e.errandId, rescheduleWanted: when,
+    instructions: `Existing booking${e.outcome?.reference ? ` ${e.outcome.reference}` : ""}${e.outcome?.etaSpoken ? ` for ${e.outcome.etaSpoken}` : ""}. ${byName} asked to move it to ${when}.`,
+  });
+  await createAlert({ elder, severity: "info", type: "errand", title: `${elder.preferredName} asked to move the ${e.kind === "gas" ? "gas cylinder" : itemsText(e)} delivery`, body: `From ${e.outcome?.etaSpoken ?? "the booked time"} to ${when}. KaiseHo is calling ${e.vendorName} to change it.`, data: { errandId: errand.errandId } });
+  return errand;
+}
+
+/** The shop agreed the new time: the earlier booking is replaced, and she hears the new time in her next call. */
+async function replaceBooking(elder: Elder, e: Errand): Promise<void> {
+  const repo = getRepo();
+  const old = e.reschedules ? await repo.getErrand(elder.elderId, e.reschedules) : undefined;
+  if (old && old.status === "booked") {
+    old.status = "cancelled";
+    old.outcome = { ...(old.outcome ?? {}), summary: `Moved to ${e.outcome?.etaSpoken ?? "a new time"} at ${elder.preferredName}'s request.` };
+    await save(old, elder);
+    await refreshErrandCards(old, elder);
+  }
+  e.needIds = old?.needIds;
+  e.elderTold = false;
+  await repo.putErrand(e);
 }
 
 /** After a completed daily call: what errands_note told her is now told. */
@@ -851,6 +914,7 @@ export async function markErrandsTold(elder: Elder, before: string): Promise<voi
   const repo = getRepo();
   for (const e of await repo.listErrands(elder.elderId)) {
     if (!e.elderTold && e.status === "booked" && e.updatedAt <= before) await repo.putErrand({ ...e, elderTold: true });
+    else if (e.status === "cancelled" && e.requestedBy === "elder" && e.approvalReminders !== undefined && !e.elderToldExpired && e.updatedAt <= before) await repo.putErrand({ ...e, elderToldExpired: true });
   }
 }
 
@@ -883,9 +947,14 @@ export async function sweepErrands(now = new Date()): Promise<void> {
   const repo = getRepo();
   for (const elder of await repo.listAllElders()) {
     for (const e of await repo.listErrands(elder.elderId)) {
-      if (e.status === "awaiting_approval" && now.getTime() - Date.parse(e.createdAt) > ERRAND_LIMITS.approvalHours * 3600_000) {
+      const waitedH = (now.getTime() - Date.parse(e.createdAt)) / 3600_000;
+      if (e.status === "awaiting_approval" && waitedH > ERRAND_LIMITS.approvalHours) {
         e.status = "cancelled"; e.outcome = { summary: `No one approved it within ${ERRAND_LIMITS.approvalHours} hours.` };
+        e.approvalReminders ??= 0;
         await save(e, elder); await refreshErrandCards(e, elder);
+        if (e.requestedBy === "elder") await createAlert({ elder, severity: "info", type: "errand", title: `${elder.preferredName}'s request expired: ${itemsText(e)} from ${e.vendorName}`, body: `Nobody approved it in ${ERRAND_LIMITS.approvalHours} hours, so KaiseHo didn't call the shop. ${elder.preferredName} will be told kindly in her next call.`, data: { errandId: e.errandId } });
+      } else if (e.status === "awaiting_approval" && waitedH > (ERRAND_LIMITS.approvalReminderHours[e.approvalReminders ?? 0] ?? Infinity)) {
+        await remindApproval(e, elder, waitedH);
       } else if ((e.status === "queued" || e.status === "callback") && e.nextAttemptAt && Date.parse(e.nextAttemptAt) < now.getTime() - 30_000) {
         await dialErrand(elder.elderId, e.errandId);
       } else if (e.status === "calling" && now.getTime() - Date.parse(e.attempts.at(-1)?.at ?? e.updatedAt) > (ERRAND_LIMITS.callTimeoutMin + 1) * 60_000) {
@@ -894,6 +963,22 @@ export async function sweepErrands(now = new Date()): Promise<void> {
     }
   }
 }
+/** "Still waiting for your OK": a fresh card with the same Approve buttons (both children get it). */
+async function remindApproval(e: Errand, elder: Elder, waitedH: number): Promise<void> {
+  const n = (e.approvalReminders ?? 0) + 1;
+  const parts = await cardParts(e, elder);
+  const left = Math.max(1, Math.round(ERRAND_LIMITS.approvalHours - waitedH));
+  const a = await createAlert({
+    elder, severity: n >= 2 ? "watch" : "info", type: "errand",
+    title: `⏰ ${n >= 2 ? "Last reminder" : "Reminder"}: ${elder.preferredName} is waiting for ${e.intent === "ask" ? `an answer from ${e.vendorName}` : `${itemsText(e)} from ${e.vendorName}`}`,
+    body: `Asked ${Math.floor(waitedH)} hours ago and nobody has approved it yet. It will be cancelled in about ${left} hour${left === 1 ? "" : "s"} if no one does.`,
+    telegramLines: parts.lines, buttons: parts.buttons, data: { errandId: e.errandId, reminder: n },
+  });
+  e.approvalReminders = n;
+  e.alertIds = [...(e.alertIds ?? []), a.alertId];
+  await getRepo().putErrand(e);
+}
+
 export function startErrandSweeper(): void {
   every("errand-sweep", 60_000, () => sweepErrands());
 }

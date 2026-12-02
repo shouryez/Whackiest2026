@@ -175,6 +175,9 @@ async function onTranscript(p: PostCallPayload): Promise<void> {
   call.summary = { family_en: insight.family_summary_en, family_native: insight.family_summary_native, highlights: insight.highlights, flags: insight.flags, mood: ciNow?.mood, source };
   await repo.putCall(call);
   emit("call.ended", elder.familyId, { callId: call.callId, status: "completed", durationSec: call.durationSec }, elder.elderId);
+  // Her people: who she mentioned, for the "Her people" map and the loneliness trend.
+  await (await import("./people")).updatePeopleFromCall(elder, call, turns).catch((err) => console.warn("[people]", (err as Error).message));
+  await (await import("./repeats")).checkRepeats(elder, call, turns).catch((err) => console.warn("[repeats]", (err as Error).message));
   // Safety net for her health: a fall, chest pain or fainting she mentioned always reaches the family on Telegram.
   await (await import("./careplus")).catchMissedDanger(elder, call, turns).catch((err) => console.warn("[danger net]", (err as Error).message));
   // Safety net: anything she asked for that no tool handled (electrician, "tell Ravi at 3:15") is set up now.
@@ -258,9 +261,23 @@ async function onInitiationFailure(p: PostCallPayload): Promise<void> {
 export const kaisehoPostCall: PostCallHooks = { onTranscript, onInitiationFailure };
 
 /** Privacy job: raw transcript turns are deleted after TRANSCRIPT_RETENTION_HOURS. */
-export async function purgeTranscripts(): Promise<number> {
-  const n = await getRepo().purgeTurns(nowIso());
+export async function purgeTranscripts(now = new Date()): Promise<number> {
+  const repo = getRepo();
+  const n = await repo.purgeTurns(now.toISOString());
   if (n) console.log(`[privacy] purged ${n} transcript turns past retention`);
+  // Copies shown in Telegram ("What was said" on a shop call) go on the same clock.
+  const cutoff = now.getTime() - env.TRANSCRIPT_RETENTION_HOURS * 3600_000;
+  const { deleteTelegram } = await import("../../engine/notify/telegram");
+  for (const elder of await repo.listAllElders()) {
+    for (const e of await repo.listErrands(elder.elderId)) {
+      if (!e.transcriptMessages?.length) continue;
+      const due = e.transcriptMessages.filter((m) => Date.parse(m.sentAt) <= cutoff);
+      if (!due.length) continue;
+      for (const m of due) await deleteTelegram(m.chatId, m.messageId);
+      await repo.putErrand({ ...e, transcriptMessages: e.transcriptMessages.filter((m) => Date.parse(m.sentAt) > cutoff) });
+      console.log(`[privacy] deleted ${due.length} transcript message(s) from Telegram`);
+    }
+  }
   return n;
 }
 export function startPurgeJob(): void {

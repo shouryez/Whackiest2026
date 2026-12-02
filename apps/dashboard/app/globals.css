@@ -527,3 +527,8 @@ html.lenis, html.lenis body { height: auto; }
 /* Landing buttons follow the app's teal brand when the page wears the app theme. */
 .k-app .sky-cta { background: linear-gradient(180deg, color-mix(in oklab, var(--k-brand) 82%, #fff), var(--k-brand)); color: var(--k-on-brand); box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--k-brand) 80%, transparent); }
 .k-app .sky-cta:hover { background: var(--k-brand); }
+
+/* Timeline steps rising in */
+.k-rise { animation: k-rise 0.45s ease-out both; }
+@keyframes k-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .k-rise { animation: none; } }

@@ -1,6 +1,6 @@
 "use client";
 import type { Errand } from "@kaiseho/shared";
-import { ArrowUpRight, BookOpen, CalendarClock, Check, CheckCircle2, Clock3, HeartPulse, Maximize2, MessageSquareText, PhoneCall, Lightbulb, PhoneOutgoing, Pill, Play, ShieldCheck, ShoppingBasket, Smile, Users, Workflow } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarClock, Check, CheckCircle2, Clock3, HeartPulse, Maximize2, MessageSquareText, PhoneCall, Lightbulb, PhoneOutgoing, Pill, Play, ShieldCheck, ShoppingBasket, Smile, Users, Workflow, HeartHandshake } from "lucide-react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
@@ -11,8 +11,9 @@ import { KindIcon, errandWhat } from "@/components/Errands";
 import { DAY_WORD, STATUS_WORD, type Wellbeing } from "@/components/Insight";
 import { NudgeCard, SummaryBlock } from "@/components/cards";
 import { Badge, Button, Card, CardHeader, Empty, HandNote, Segmented, Skeleton, cx } from "@/components/ui";
-import { post, type Overview, type TimelineCall, type TrendPoint } from "@/lib/api";
+import { post, type Overview, type TimelineCall, type TrendPoint, painLabel } from "@/lib/api";
 import { useElder } from "@/lib/elder";
+import { SuggestionsCard } from "@/components/Suggestions";
 import { clock, shortDay, timeAgo } from "@/lib/format";
 import { useApi, useLive } from "@/lib/live";
 
@@ -43,7 +44,7 @@ const fmtTime = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); 
 type Tab = "index" | "mood" | "pain" | "meds";
 
 export default function OverviewPage() {
-  const { elderId } = useElder();
+  const { elderId, p } = useElder();
   const { data, error } = useApi<Overview>("/family/overview");
   const { bump } = useLive();
   const [busy, setBusy] = useState<string | null>(null);
@@ -81,7 +82,7 @@ export default function OverviewPage() {
   }, [trend]);
 
   if (error) return <Card><Empty icon={ShieldCheck} title="Can't reach the KaiseHo server">Start it with <code>pnpm dev</code> ({error}).</Empty></Card>;
-  if (!data || !e) return <div className="grid gap-5 lg:grid-cols-12"><Skeleton className="h-96 lg:col-span-12" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /></div>;
+  if (!data || !e) return <div className="grid grid-cols-1 gap-5 lg:grid-cols-12"><Skeleton className="h-96 lg:col-span-12" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /></div>;
 
   const n = e.elder.preferredName;
   const word = w ? DAY_WORD(w.status, w.today?.index ?? null) : null;
@@ -107,7 +108,7 @@ export default function OverviewPage() {
       <section className="k-banner animate-fade-up relative overflow-hidden rounded-[30px] border">
         <div className="k-dots pointer-events-none absolute inset-y-0 right-0 w-1/2 [mask-image:linear-gradient(90deg,transparent,#000_60%)] opacity-60" aria-hidden />
         <div className="pointer-events-none absolute -top-40 -left-40 size-[420px] rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--k-brand)_16%,transparent),transparent_65%)]" aria-hidden />
-        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[220px_minmax(0,1fr)_320px] lg:gap-8">
+        <div className="relative grid grid-cols-1 gap-6 p-5 sm:p-7 lg:grid-cols-[220px_minmax(0,1fr)_320px] lg:gap-8">
           <div className="mx-auto w-full max-w-[260px] lg:max-w-none"><AmmaPortrait elderId={e.elder.elderId} live={Boolean(e.liveCall)} ring={e.ring} className="shadow-[0_18px_40px_-16px_rgba(0,0,0,.6)] ring-1 ring-white/15" /></div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
@@ -139,7 +140,7 @@ export default function OverviewPage() {
             {w ? (
               <>
                 <ScoreRing value={w.today?.index ?? null} size={176} label={STATUS_WORD[w.status]} baseline={w.baseline.n >= 5 ? w.baseline.mean : null} />
-                <p className="-mt-2 text-[11.5px] text-faint">○ marks her usual ({w.baseline.mean})</p>
+                <p className="-mt-2 text-[11.5px] text-faint">○ marks {p.her} usual ({w.baseline.mean})</p>
                 <div className="mt-4 grid w-full grid-cols-2 gap-x-4 gap-y-3">
                   {w.dims.filter((d) => d.now !== null).map((d) => <MeterRow key={d.dim} label={d.label} now={d.now!} before={d.before} color={DIM_COLOR[d.dim]} />)}
                 </div>
@@ -156,7 +157,7 @@ export default function OverviewPage() {
             chart={<Sparkline data={(trend ?? []).map((t) => t.mood)} domain={[1, 5]} color={C.c1} width={112} />} />],
           ["meds", <Kpi key="d" label="Medicines · this week" icon={Pill} tone="c5" value={stats.due7 ? Math.round((stats.taken7 / stats.due7) * 100) : "—"} unit="%" foot={`${stats.taken7} of ${stats.due7} doses`}
             chart={<div className="w-[104px]"><MiniBars data={(trend ?? []).slice(-7).map((t) => t.taken)} color={C.c5} height={38} /></div>} />],
-          ["pain", <Kpi key="p" label="Knee pain" icon={HeartPulse} tone="c4" value={stats.painNow ?? "—"} unit="/10" delta={stats.painDelta} deltaGood="down" foot="over 14 days"
+          ["pain", <Kpi key="p" label={painLabel(trend ?? [])} icon={HeartPulse} tone="c4" value={stats.painNow ?? "—"} unit="/10" delta={stats.painDelta} deltaGood="down" foot="over 14 days"
             chart={<Sparkline data={(trend ?? []).map((t) => t.pain)} domain={[0, 10]} color={C.c4} width={112} />} />],
           ["family", <Kpi key="f" label="Family calls · this week" icon={Users} tone="c2" value={e.familyCalls.thisWeek} delta={e.familyCalls.thisWeek - e.familyCalls.lastWeek} foot={`last week ${e.familyCalls.lastWeek}`}
             chart={<div className="w-[112px]"><MiniBars data={e.familyCalls.byDay.map((d) => d.count)} labels={e.familyCalls.byDay.map((d) => shortDay(d.date))} color={C.c2} height={28} /></div>} />],
@@ -174,20 +175,20 @@ export default function OverviewPage() {
         onCall={() => act("call", `/elders/${e.elder.elderId}/call-now`)} calling={busy === "call"} />
 
       {/* ---------- fortnight chart + needs you ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="flex flex-col lg:col-span-8">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[12px] font-medium text-muted">From her daily calls</p>
-              <h2 className="text-[16.5px] font-semibold tracking-[-0.015em]">Her last two weeks</h2>
+              <p className="text-[12px] font-medium text-muted">From {p.her} daily calls</p>
+              <h2 className="text-[16.5px] font-semibold tracking-[-0.015em]">{p.Her} last two weeks</h2>
             </div>
-            <Segmented value={tab} onChange={setTab} options={[{ value: "index", label: "Wellbeing" }, { value: "mood", label: "Mood" }, { value: "pain", label: "Knee pain" }, { value: "meds", label: "Medicines" }]} />
+            <Segmented value={tab} onChange={setTab} options={[{ value: "index", label: "Wellbeing" }, { value: "mood", label: "Mood" }, { value: "pain", label: painLabel(trend ?? []) }, { value: "meds", label: "Medicines" }]} />
           </div>
           <div className="min-h-[300px] flex-1">
           {!trend ? <Skeleton className="h-full" /> : tab === "meds" ? <DoseChart data={trend} height="100%" />
               : tab === "index" ? <TrendChart data={chartData} height="100%" domain={[0, 100]} yTicks={[0, 25, 50, 75, 100]} series={[{ key: "index", name: "Wellbeing", color: C.c1 }]} referenceY={w ? { y: w.baseline.mean, label: `her usual ${w.baseline.mean}` } : undefined} />
               : tab === "mood" ? <TrendChart data={chartData} height="100%" domain={[0, 5]} yTicks={[1, 2, 3, 4, 5]} series={[{ key: "mood", name: "Mood", color: C.c1 }]} format={(v) => `${v}/5`} />
-              : <TrendChart data={chartData} height="100%" domain={[0, 10]} yTicks={[0, 2, 4, 6, 8, 10]} series={[{ key: "pain", name: "Knee pain", color: C.c4 }]} format={(v) => `${v}/10`} band={{ from: 0, to: 3 }} />}
+              : <TrendChart data={chartData} height="100%" domain={[0, 10]} yTicks={[0, 2, 4, 6, 8, 10]} series={[{ key: "pain", name: painLabel(trend ?? []), color: C.c4 }]} format={(v) => `${v}/10`} band={{ from: 0, to: 3 }} />}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-sand pt-3">
             {tab === "meds" ? <><LegendDot color={C.good}>Taken</LegendDot><LegendDot color={C.danger}>Missed</LegendDot></> : tab === "index" ? <><LegendDot color={C.c1}>Daily index (0–100)</LegendDot><LegendDot color={C.faint} dashed>Her usual</LegendDot></> : tab === "pain" ? <><LegendDot color={C.c4}>Pain she reported</LegendDot><LegendDot color={C.good}>Comfortable range</LegendDot></> : <LegendDot color={C.c1}>Mood she reported (1–5)</LegendDot>}
@@ -221,7 +222,7 @@ export default function OverviewPage() {
           </Card>
 
           <Card className="flex-1">
-            <CardHeader icon={CalendarClock} tone="navy" kicker="Coming up" title="Next for her" />
+            <CardHeader icon={CalendarClock} tone="navy" kicker="Coming up" title={`Next for ${p.herObj}`} />
             <ol className="relative space-y-3.5 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-sand">
               {upNext.slice(0, 4).map((u, i) => (
                 <li key={i}>
@@ -240,9 +241,9 @@ export default function OverviewPage() {
       </div>
 
       {/* ---------- latest check-in + nudge ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-7">
-          <CardHeader icon={PhoneCall} tone="saffron" kicker={lastDaily?.startedAt ? `Latest check-in · ${clock(lastDaily.startedAt)} · ${timeAgo(lastDaily.startedAt)}` : "Latest check-in"} title="What she told KaiseHo"
+          <CardHeader icon={PhoneCall} tone="saffron" kicker={lastDaily?.startedAt ? `Latest check-in · ${clock(lastDaily.startedAt)} · ${timeAgo(lastDaily.startedAt)}` : "Latest check-in"} title={`What ${p.she} told KaiseHo`}
             action={<Link href="/app/calls" className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-saffron hover:underline">All calls<ArrowUpRight className="size-3.5" /></Link>} />
           {e.lastCall?.summary ? <SummaryBlock summary={e.lastCall.summary} /> : <p className="text-sm text-muted">No summary yet. Press “Play demo call” to see one appear live.</p>}
           {lastDaily && (
@@ -257,14 +258,17 @@ export default function OverviewPage() {
         <div className="lg:col-span-5"><NudgeCard nudge={e.nudge} starters={starters?.starters ?? []} elderId={e.elder.elderId} name={n} /></div>
       </div>
 
+      <SuggestionsCard elderId={elderId} n={n} />
+
       {/* ---------- everything else: one tap away, not on this page ---------- */}
       <section>
         <h2 className="mb-3 text-[1.25rem] font-medium tracking-[-0.03em]">More about {n}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {[
             { href: "/app/wellbeing#insights", icon: Lightbulb, tone: "bg-[#dcebf6] text-[#1f6698]", t: "What to know & what to do", d: insightLine },
             { href: "/app/family", icon: ShoppingBasket, tone: "bg-saffron-soft text-saffron", t: "Household list", d: needsLine },
             { href: "/app/stories", icon: BookOpen, tone: "bg-[#eef3b0] text-[#4c5410]", t: "Story book", d: book ? `${book.stories.length} chapter${book.stories.length === 1 ? "" : "s"} in her words` : "Her life, in her words" },
+            { href: "/app/people", icon: HeartHandshake, tone: "bg-[#d8eee6] text-[#2e6e5c]", t: `${p.Her} people`, d: `Who ${p.she} talk${p.s} about, and how often` },
             { href: "/app/automations", icon: Workflow, tone: "bg-good-soft text-good", t: "Automations", d: "Things that happen on their own" },
           ].map((x) => (
             <Link key={x.href} href={x.href} className="k-hcard group flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">

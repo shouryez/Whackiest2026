@@ -97,7 +97,11 @@ export function startDigestTicker(): void {
       const dow = new Date(`${localDate(elder.tz)}T00:00:00Z`).getUTCDay();
       if (dow !== env.DIGEST_DAY || hm !== env.DIGEST_TIME) continue;
       const done = (await repo.listDigests(elder.elderId)).some((d) => d.createdAt.slice(0, 10) === now.toISOString().slice(0, 10));
-      if (!done) await buildDigest(elder);
+      if (!done) {
+        await buildDigest(elder);
+        // The two-voice family podcast too, when switched on (it uses voice credits).
+        if (env.PODCAST_WEEKLY) await (await import("./podcast")).sendPodcast(elder).catch((err) => console.warn("[podcast]", (err as Error).message));
+      }
     }
   });
 }

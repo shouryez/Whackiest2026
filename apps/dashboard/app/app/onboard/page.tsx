@@ -49,7 +49,7 @@ export default function Onboard() {
 
       {step === 0 && (
         <Card className="animate-fade-up space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold">Full name<input className={cx(input, "mt-1")} placeholder="e.g. Ramesh Kulkarni" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></label>
             <label className="text-sm font-semibold">What KaiseHo should call them<input className={cx(input, "mt-1")} placeholder="Appa / Amma / Aaji" value={p.preferredName} onChange={(e) => setP({ ...p, preferredName: e.target.value })} /></label>
             <label className="text-sm font-semibold">Their phone (any phone works)<input className={cx(input, "mt-1")} value={p.phone} onChange={(e) => setP({ ...p, phone: e.target.value })} /></label>
@@ -83,7 +83,7 @@ export default function Onboard() {
           <p className="mb-4 text-sm text-muted">KaiseHo asks about each medicine <b>by name</b> at the right time of day. It never advises on doses.</p>
           <div className="space-y-3">
             {meds.map((m, i) => (
-              <div key={i} className="grid gap-2 rounded-2xl bg-cream/70 p-3 ring-1 ring-sand sm:grid-cols-[1fr_120px_auto]">
+              <div key={i} className="grid grid-cols-1 gap-2 rounded-2xl bg-cream/70 p-3 ring-1 ring-sand sm:grid-cols-[1fr_120px_auto]">
                 <input className={input} placeholder="Medicine, e.g. Amlodipine" value={m.name} onChange={(e) => setMeds(meds.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
                 <input className={input} placeholder="Dose, e.g. 5 mg" value={m.dose} onChange={(e) => setMeds(meds.map((x, j) => j === i ? { ...x, dose: e.target.value } : x))} />
                 <button onClick={() => setMeds(meds.filter((_, j) => j !== i))} className="rounded-xl p-2.5 text-muted hover:bg-danger-soft hover:text-danger" aria-label="Remove"><Trash2 className="size-4" /></button>
@@ -118,7 +118,7 @@ export default function Onboard() {
               </p>
             </div>
           </div>
-          <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
             {["Discloses it's an AI in the first sentence", "They choose what's shared with you", "Scams & emergencies always reach you (they're told)"].map((t) => (
               <li key={t} className="flex items-center gap-2 rounded-xl bg-paper/80 px-3 py-2 ring-1 ring-saffron/25"><Check className="size-4 shrink-0 text-forest" />{t}</li>
             ))}

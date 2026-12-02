@@ -125,6 +125,13 @@ export async function doctorBrief(elder: Elder, days = 30) {
   for (const c of changes) questions.push(`${c.text}: should we be concerned?`);
   for (const k of vit.kinds.filter((k) => k.outOfRange > 0)) questions.push(`${k.label} was outside the target range ${k.outOfRange} of ${k.count} times (latest ${k.latest?.text.replace(/^\S+\s/, "")}). Should the targets or routine change?`);
   for (const n of healthNotes.slice(-3)) questions.push(`She mentioned: "${n.text}"`);
+  // Sehat Didi's checks: falls (with what she said) and new symptoms soon after a new medicine.
+  const checks = (await repo.listHealthChecks(elder.elderId)).filter((h) => h.createdAt.slice(0, 10) >= since);
+  for (const h of checks.filter((x) => x.fall).slice(0, 2)) {
+    const f = h.fall!;
+    questions.unshift(`She had a fall on ${h.createdAt.slice(0, 10)}${f.hitHead === "yes" ? " and hit her head" : ""}${f.bloodThinners ? ` (she takes ${f.bloodThinners.join(", ")})` : ""}. Is a fall-risk or bone check needed?`);
+  }
+  for (const h of checks.filter((x) => x.newMedicines?.length).slice(0, 2)) questions.unshift(`New symptom "${h.symptom.slice(0, 60)}" on ${h.createdAt.slice(0, 10)}, after starting ${h.newMedicines!.join(", ")}. Could they be related?`);
   if (!questions.length) questions.push("Anything to adjust in her current medicines or routine?");
 
   const upcoming = (await repo.listAppointments(elder.elderId)).filter((a) => a.status === "confirmed" && (a.slotLocalIso ?? "") >= today).sort((a, b) => (a.slotLocalIso ?? "").localeCompare(b.slotLocalIso ?? ""))[0];
@@ -141,6 +148,7 @@ export async function doctorBrief(elder: Elder, days = 30) {
     changes,
     events: alerts.map((a) => ({ date: a.createdAt.slice(0, 10), type: a.type, title: a.title })),
     healthNotes,
+    symptomChecks: checks.slice(0, 6).map((h) => ({ date: h.createdAt.slice(0, 10), symptom: h.symptom, outcome: h.outcome, redFlags: h.redFlags, fall: h.fall ?? null, newMedicines: h.newMedicines ?? [] })),
     questionsForDoctor: questions.slice(0, 6),
     disclaimer: "Compiled from short daily check-in calls with her consent. Not a medical record or a diagnosis.",
   };

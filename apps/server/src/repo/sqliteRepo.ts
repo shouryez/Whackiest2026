@@ -1,5 +1,5 @@
-import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { chmodSync, existsSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { MemoryRepo } from "./memoryRepo";
 
@@ -50,6 +50,11 @@ class Store {
   rows(coll: string) { return this.load.all(coll) as { k: string; v: string }[]; }
   count() { return (this.db.prepare("SELECT COUNT(*) AS n FROM docs").get() as { n: number }).n; }
   close() { if (this.db.isOpen) this.db.close(); }
+  /** A consistent copy of the whole database while it's in use (SQLite's VACUUM INTO). */
+  backupTo(target: string) {
+    mkdirSync(dirname(target), { recursive: true });
+    this.db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
+  }
 }
 
 /** A Map that writes every change through to SQLite. */
@@ -98,4 +103,19 @@ export class SqliteRepo extends MemoryRepo {
   /** Rows across every collection. */
   size() { return this.store.count(); }
   close() { this.store.close(); }
+
+  /**
+   * Snapshot to <dir>/kaiseho-<stamp>.db and keep the newest `keep` files. Backups stay on this server,
+   * readable only by the app user, like the database itself. Returns the new file's path.
+   */
+  backup(dir: string, label = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"), keep = 7): string | null {
+    if (this.store.file === ":memory:") return null;
+    const target = join(dir, `kaiseho-${label}.db`);
+    if (existsSync(target)) unlinkSync(target);
+    this.store.backupTo(target);
+    chmodSync(target, 0o600);
+    const old = readdirSync(dir).filter((f) => /^kaiseho-.*\.db$/.test(f)).sort().reverse().slice(keep);
+    for (const f of old) unlinkSync(join(dir, f));
+    return target;
+  }
 }

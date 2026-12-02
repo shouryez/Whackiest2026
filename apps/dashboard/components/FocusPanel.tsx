@@ -10,6 +10,7 @@ import { useEffect, type ReactNode } from "react";
 import { C, DoseChart, MiniBars, TrendChart } from "@/components/charts";
 import { HandNote } from "@/components/ui";
 import type { FamilyCalls, TrendPoint } from "@/lib/api";
+import { painLabel, painPlace } from "@/lib/api";
 import { useApi } from "@/lib/live";
 
 export type FocusKind = "mood" | "meds" | "pain" | "family";
@@ -85,7 +86,7 @@ export function FocusPanel({ open, onClose, elderId, n, trend, highlight, family
     const worst = pains.slice().sort((a, b) => b.pain - a.pain)[0];
     const comfy = pains.filter((p) => p.pain <= 3).length;
     const trendWord = first === null || latest === null ? "—" : latest < first ? "Easing" : latest > first ? "Rising" : "Steady";
-    icon = HeartPulse; kicker = "Knee pain she reported · 14 days"; title = `${n}'s knee`;
+    icon = HeartPulse; kicker = `${painLabel(trend)} reported · 14 days`; title = painPlace(trend) ? `${n}'s ${painPlace(trend)}` : `${n}'s aches and pains`;
     body = (
       <>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -94,7 +95,7 @@ export function FocusPanel({ open, onClose, elderId, n, trend, highlight, family
           <Fact label="Worst day" value={worst ? `${worst.pain}/10` : "—"} sub={worst ? day(worst.date) : undefined} />
           <Fact label="Comfortable days" value={`${comfy}/${pains.length}`} sub="pain 3 or less" />
         </div>
-        <div className="mt-5 h-[260px]"><TrendChart data={trend.map((t) => ({ ...t }))} height="100%" domain={[0, 10]} yTicks={[0, 2, 4, 6, 8, 10]} series={[{ key: "pain", name: "Knee pain", color: C.c4 }]} format={(v) => `${v}/10`} band={{ from: 0, to: 3 }} /></div>
+        <div className="mt-5 h-[260px]"><TrendChart data={trend.map((t) => ({ ...t }))} height="100%" domain={[0, 10]} yTicks={[0, 2, 4, 6, 8, 10]} series={[{ key: "pain", name: painLabel(trend), color: C.c4 }]} format={(v) => `${v}/10`} band={{ from: 0, to: 3 }} /></div>
         <p className="mt-3 text-[12px] text-muted">The shaded band is her comfortable range. KaiseHo never diagnoses; a steady rise is marked “worth mentioning to her doctor”.</p>
       </>
     );
@@ -111,7 +112,7 @@ export function FocusPanel({ open, onClose, elderId, n, trend, highlight, family
         </div>
         <div className="mt-5"><MiniBars data={familyCalls.byDay.map((d) => d.count)} labels={familyCalls.byDay.map((d) => new Date(`${d.date}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short" }))} color={C.c2} height={170} /></div>
         {rota && (
-          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {rota.members.map((m) => (
               <li key={m.name} className="flex items-center justify-between rounded-[14px] border border-sand bg-paper-2 px-4 py-2.5 text-[13px]">
                 <span><b className="font-semibold">{m.name}</b> <span className="text-muted">· {m.relation}</span></span>

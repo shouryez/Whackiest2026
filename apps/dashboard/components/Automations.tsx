@@ -317,10 +317,10 @@ function BriefCard({ brief, elderId, n, onDone }: { brief: FamilyBrief | null; e
       <CardHeader icon={Hand} tone="saffron" kicker={brief ? `Week of ${brief.weekStart.slice(5)} → ${brief.weekEnd.slice(5)} · ${brief.source === "llm" ? "written by AI from the facts" : "from the facts"}` : "Sunday 6 PM, on Telegram and here"} title="Sunday family brief"
         action={<Button size="sm" variant="primary" icon={busy ? Loader2 : Sparkles} onClick={() => void make()} disabled={busy} className={busy ? "[&_svg]:animate-spin" : ""}>Make this week&apos;s now</Button>} />
       {!brief ? <Empty icon={Hand} title="No brief yet">Every Sunday, one page for the siblings&apos; call: how {n} was, what&apos;s coming, and who does what.</Empty> : (
-        <div className="grid gap-5 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <p className="font-display text-[1.2rem] leading-snug font-semibold">{brief.headline}</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {brief.sections.map((s, si) => (
                 <div key={`${si}-${s.title}`}>
                   <p className="k-label text-[10px] text-saffron">{s.title}</p>
@@ -414,7 +414,7 @@ export function AutomationsBoard({ elderId, n }: { elderId: string; n: string })
   const { data, reload } = useApi<AutomationsData>(`/elders/${elderId}/automations`);
   const [all, setAll] = useState<{ open: boolean; n: number }>({ open: false, n: 0 });
   const [group, setGroup] = useState<string>("all");
-  if (!data) return <div className="grid gap-5 lg:grid-cols-12"><Skeleton className="h-28 lg:col-span-12" /><Skeleton className="h-96 lg:col-span-12" /></div>;
+  if (!data) return <div className="grid grid-cols-1 gap-5 lg:grid-cols-12"><Skeleton className="h-28 lg:col-span-12" /><Skeleton className="h-96 lg:col-span-12" /></div>;
   const on = data.automations.filter((a) => a.enabled).length;
   const runs = data.automations.reduce((s, a) => s + a.runs, 0);
   const next = data.plans[0];
@@ -436,7 +436,7 @@ export function AutomationsBoard({ elderId, n }: { elderId: string; n: string })
           <button onClick={() => setAll((x) => ({ open: true, n: x.n + 1 }))} className="rounded-full border border-sand px-3 py-1.5 text-[12px] font-semibold text-muted hover:bg-ink/[0.04] hover:text-ink">Expand all</button>
           <button onClick={() => setAll((x) => ({ open: false, n: x.n + 1 }))} className="rounded-full border border-sand px-3 py-1.5 text-[12px] font-semibold text-muted hover:bg-ink/[0.04] hover:text-ink">Collapse all</button>
         </div>
-        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((a) => <AutomationCard key={a.automationId} a={a} elderId={elderId} n={n} neighbour={data.neighbour} onDone={reload} all={all} />)}
           {group === "all" && (
             <div className="flex flex-col justify-center rounded-[20px] border border-dashed border-sand-deep p-5 text-center">
@@ -453,7 +453,7 @@ export function AutomationsBoard({ elderId, n }: { elderId: string; n: string })
 
       <BriefCard brief={data.brief} elderId={elderId} n={n} onDone={reload} />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <AppsCard data={data} />
         <N8nCard data={data} />
       </div>

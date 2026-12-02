@@ -1,5 +1,6 @@
 "use client";
 import { Ban, Check, Database, EyeOff, FileText, Handshake, Lock, MapPin, Mic, ShieldCheck, Trash2, X } from "lucide-react";
+import { useElder } from "@/lib/elder";
 import { Badge, Button, Card, CardHeader, PageTitle, Skeleton, cx } from "@/components/ui";
 import { ReadbackCard } from "@/components/LifeCards";
 import { post, type Privacy } from "@/lib/api";
@@ -14,7 +15,8 @@ const TIERS = [
 ] as const;
 
 export default function PrivacyPage() {
-  const { data } = useApi<Privacy>("/elders/eld_lakshmi/privacy");
+  const { elderId, n, p } = useElder();
+  const { data } = useApi<Privacy>(`/elders/${elderId}/privacy`);
   const { reset } = useLive();
   if (!data) return <Skeleton className="h-96" />;
   const choice = (on: boolean, label: string) => (
@@ -25,10 +27,10 @@ export default function PrivacyPage() {
   );
   return (
     <div>
-      <PageTitle kicker="Minimal · consented · in India · deletable" title="Privacy & trust" />
-      <div className="grid gap-5 lg:grid-cols-3">
+      <PageTitle kicker="Minimal · consented · deletable" title="Privacy & trust" />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card>
-          <CardHeader icon={Handshake} kicker="Set by Amma, not by you" title="Her sharing choices" />
+          <CardHeader icon={Handshake} kicker={`Set by ${n}, not by you`} title={`${p.Her} sharing choices`} />
           <ul className="space-y-2">
             {choice(data.choices.shareMedicines, "Medicines")}
             {choice(data.choices.shareWellbeing, "Mood, sleep & pain")}
@@ -44,7 +46,7 @@ export default function PrivacyPage() {
           <CardHeader icon={Database} kicker="What we keep" title="Collect less" />
           <ul className="space-y-3 text-sm">
             <li className="flex gap-3"><Mic className="mt-0.5 size-4 shrink-0 text-danger" /><span><b>Audio:</b> {data.retention.audio}.</span></li>
-            <li className="flex gap-3"><FileText className="mt-0.5 size-4 shrink-0 text-saffron-deep" /><span><b>Transcripts:</b> redacted, deleted {data.retention.transcriptHours} h after each call.</span></li>
+            <li className="flex gap-3"><FileText className="mt-0.5 size-4 shrink-0 text-saffron-deep" /><span><b>Transcripts:</b> redacted, deleted {data.retention.transcriptHours} h after each call (from Telegram too).{data.retention.providerCopy ? <> The voice service&apos;s copy is {data.retention.providerCopy}.</> : null}</span></li>
             <li className="flex gap-3"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-forest" /><span><b>Kept:</b> {data.retention.kept}.</span></li>
             <li className="flex gap-3"><MapPin className="mt-0.5 size-4 shrink-0 text-navy" /><span><b>Where:</b> {data.location}.</span></li>
             <li className="flex gap-3"><Ban className="mt-0.5 size-4 shrink-0 text-ink" /><span><b>Never:</b> OTPs, Aadhaar, PAN, card or bank numbers. Redacted before anything is stored.</span></li>
@@ -60,11 +62,11 @@ export default function PrivacyPage() {
         </Card>
       </div>
 
-      <div className="mt-5"><ReadbackCard elderId="eld_lakshmi" name="Amma" /></div>
+      <div className="mt-5"><ReadbackCard elderId={elderId} name={n} /></div>
 
       <Card className="mt-5">
         <CardHeader icon={ShieldCheck} kicker="Enforced in the MCP server, not the prompt" title="Risk tiers: the LLM can be persuaded, the server can't" />
-        <div className="grid gap-3 sm:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
           {TIERS.map(([t, n, d, r, c]) => (
             <div key={t} className="rounded-2xl bg-cream/60 p-4 ring-1 ring-sand">
               <span className={cx("inline-grid h-9 min-w-9 place-items-center rounded-xl px-2 font-mono text-sm font-bold text-on-forest", c)}>{t}</span>

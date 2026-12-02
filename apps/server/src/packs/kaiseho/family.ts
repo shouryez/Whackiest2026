@@ -23,6 +23,7 @@ export async function trends(elder: Elder, days = 14) {
       mood: elder.privacy.shareWellbeing ? c?.mood ?? null : null,
       sleep: elder.privacy.shareWellbeing ? (c?.sleep === "good" ? 3 : c?.sleep === "ok" ? 2 : c?.sleep === "poor" ? 1 : null) : null,
       pain: elder.privacy.shareWellbeing ? c?.pain?.level ?? null : null,
+      painWhere: elder.privacy.shareWellbeing ? c?.pain?.where?.trim().toLowerCase() || null : null,
       adherence: elder.privacy.shareMedicines && l.length ? Math.round((l.filter((x) => x.status === "taken").length / l.length) * 100) : null,
       taken: l.filter((x) => x.status === "taken").length,
       missed: l.filter((x) => x.status === "missed").length,

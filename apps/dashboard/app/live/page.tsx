@@ -149,7 +149,7 @@ export default function LiveOps() {
     <div className="space-y-6">
       {/* ---------- banner: who, what's happening, the live system ---------- */}
       <section className="k-banner animate-fade-up relative overflow-hidden rounded-[30px] border">
-        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[170px_minmax(0,1fr)_auto] lg:items-center lg:gap-8">
+        <div className="relative grid grid-cols-1 gap-6 p-5 sm:p-7 lg:grid-cols-[170px_minmax(0,1fr)_auto] lg:items-center lg:gap-8">
           <div className="relative mx-auto w-full max-w-[190px]">
             <AmmaPortrait elderId={elderId} live={state === "live" || state === "ringing"} ring={card?.ring ?? "grey"} className="shadow-[0_18px_40px_-16px_rgba(0,0,0,.6)] ring-1 ring-white/15" />
             {(state === "live" || state === "ringing") && <span className="pointer-events-none absolute -inset-1.5 animate-pulse rounded-[26px] ring-2 ring-saffron/60" />}
@@ -166,7 +166,7 @@ export default function LiveOps() {
               <span className={chip}>{dot(online)}Server {online ? "live" : "offline"}</span>
               <span className={chip}>{dot(Boolean(integ?.elevenlabs))}{integ?.elevenlabs ? "Real phone calls" : "Simulated voice"}</span>
               <span className={chip}>{dot(Boolean(integ?.telegram))}Telegram</span>
-              <span className={chip}><Lock className="size-3" />Data in India</span>
+              <span className={chip}><Lock className="size-3" />Transcripts gone in 24 h</span>
               <span className={cx(chip, "font-mono tabular")}>{now ? new Date(now).toLocaleTimeString("en-IN", { hour12: false }) : "--:--:--"}</span>
             </div>
           </div>
@@ -187,7 +187,7 @@ export default function LiveOps() {
       </div>
 
       {/* ---------- the call, live + what the system did ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section className="k-hcard flex min-h-[560px] flex-col p-6 lg:col-span-8">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div><p className="text-[12.5px] text-muted">In real time</p><p className="text-[18px] font-medium tracking-[-0.02em]">The conversation and every tool call</p></div>
@@ -273,7 +273,7 @@ export default function LiveOps() {
         <div className="animate-ticker flex w-max gap-12 whitespace-nowrap">
           {Array.from({ length: 2 }).map((_, k) => (
             <span key={k} className="flex gap-12">
-              {[[Lock, "Approval lives in our server, not in the model"], [ReceiptText, "No money tools exist"], [BadgeCheck, "Every action audited"], [ShieldCheck, "No audio stored · transcripts deleted in 24 h"], [Lock, "Data stays in India"], [Check, `${n} consented and can stop it with one sentence`]].map(([I, t], i) => {
+              {[[Lock, "Approval lives in our server, not in the model"], [ReceiptText, "No money tools exist"], [BadgeCheck, "Every action audited"], [ShieldCheck, "No audio stored · transcripts deleted in 24 h"], [Lock, "Never stores OTPs, Aadhaar or bank numbers"], [Check, `${n} consented and can stop it with one sentence`]].map(([I, t], i) => {
                 const Icon = I as typeof Lock;
                 return <span key={i} className="flex items-center gap-1.5"><Icon className="size-3.5 text-saffron" />{t as string}</span>;
               })}

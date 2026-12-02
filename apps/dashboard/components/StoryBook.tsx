@@ -36,7 +36,7 @@ export function StoryPage({ s, n, i }: { s: Story; n: string; i: number }) {
       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-sand pt-4">
         {s.place && <Badge><MapPin className="size-3" />{s.place}</Badge>}
         {s.people.slice(0, 4).map((p) => <Badge key={p} tone="navy"><Users className="size-3" />{p}</Badge>)}
-        <span className="ml-auto font-serif text-[14px] text-muted italic">— {n}, in her own words</span>
+        <span className="ml-auto font-serif text-[14px] text-muted italic">— {n}, in {n}'s own words</span>
       </div>
     </article>
   );
@@ -82,28 +82,28 @@ export function AskStoryCard({ elderId, n, book, reload }: { elderId: string; n:
 /** The whole book: chapters grouped by era. */
 export function StoryBook({ elderId, n }: { elderId: string; n: string }) {
   const { data: book, reload } = useBook(elderId);
-  if (!book) return <div className="grid gap-5 lg:grid-cols-2"><Skeleton className="h-80" /><Skeleton className="h-80" /></div>;
+  if (!book) return <div className="grid grid-cols-1 gap-5 lg:grid-cols-2"><Skeleton className="h-80" /><Skeleton className="h-80" /></div>;
   const eras = [...new Set(book.stories.map((s) => s.era ?? "Other"))].sort((a, b) => (ERA_ORDER.indexOf(a) + 99) % 99 - (ERA_ORDER.indexOf(b) + 99) % 99);
   let k = 0;
   const ordered = eras.flatMap((era) => book.stories.filter((s) => (s.era ?? "Other") === era).map((s) => ({ s, i: k++ })));
   return (
     <div className="space-y-6">
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section className="k-glass k-ring relative overflow-hidden rounded-[28px] border p-7 sm:p-9 lg:col-span-7">
           <div className="pointer-events-none absolute -top-24 -right-20 size-72 rounded-full bg-saffron/20 blur-3xl" />
           <p className="k-label flex items-center gap-2 text-saffron"><Feather className="size-3.5" />Yaadein · यादें</p>
           <h2 className="mt-3 font-display text-[2.4rem] leading-[1] font-semibold tracking-[-0.04em] sm:text-[3.2rem]">{n}&apos;s story book<span className="text-saffron">.</span></h2>
-          <p className="mt-3 max-w-lg text-[15px] text-muted">Every few days KaiseHo asks one gentle “tell me about…”. With her yes, the story is kept here for the grandchildren, in her own words: the stories that usually disappear with a generation.</p>
+          <p className="mt-3 max-w-lg text-[15px] text-muted">Every few days KaiseHo asks one gentle “tell me about…”. With {n}'s yes, the story is kept here for the grandchildren, in {n}'s own words: the stories that usually disappear with a generation.</p>
           <div className="mt-6 flex flex-wrap gap-8">
             <div><p className="font-display text-4xl font-semibold tabular">{book.stories.length}</p><p className="k-label text-muted">chapters</p></div>
-            <div><p className="font-display text-4xl font-semibold tabular">{book.words.toLocaleString("en-IN")}</p><p className="k-label text-muted">words in her voice</p></div>
+            <div><p className="font-display text-4xl font-semibold tabular">{book.words.toLocaleString("en-IN")}</p><p className="k-label text-muted">words in {n}'s voice</p></div>
             <div><p className="font-display text-4xl font-semibold tabular">{eras.length}</p><p className="k-label text-muted">chapters of life</p></div>
           </div>
         </section>
         <div id="ask" className="scroll-mt-24 lg:col-span-5"><AskStoryCard elderId={elderId} n={n} book={book} reload={reload} /></div>
       </div>
       {!book.shared ? (
-        <Card><Empty icon={Lock} title="Her stories stay with her">{book.note}</Empty></Card>
+        <Card><Empty icon={Lock} title={`${n}'s stories stay private`}>{book.note}</Empty></Card>
       ) : !ordered.length ? (
         <Card><Empty icon={BookOpen} title="The first chapter is coming">Ask a question above. KaiseHo will ask it in her next check-in.</Empty></Card>
       ) : (

@@ -15,6 +15,11 @@ import { billsNote } from "./bills";
 import { householdNote } from "./household";
 import { fastingNote, healthCheckNote, labNote } from "./careplus";
 import { CALL_STYLES, styleGuide, styleOf } from "./callStyle";
+import { watchNote } from "./watch";
+import { peopleNote } from "./people";
+import { schemeNote } from "./schemes";
+import { radarNote } from "./scamRadar";
+import { appointmentNote } from "./clinic";
 
 /**
  * Context builder (plan.md Section 12.3): everything the agent needs, pushed as
@@ -38,6 +43,26 @@ export const GREETING: Record<string, (n: string, f: string) => string> = {
   ml: (n, f) => `നമസ്കാരം ${n}, ഞാൻ KaiseHo-യിൽ നിന്ന് സാഥി, ${f}-ന്റെ AI സഹായി. ഇന്ന് സുഖമാണോ?`,
   pa: (n, f) => `ਸਤ ਸ੍ਰੀ ਅਕਾਲ ${n}, ਮੈਂ KaiseHo ਤੋਂ ਸਾਥੀ, ${f} ਦੀ AI ਸਹਾਇਕ। ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?`,
 };
+
+/** First words of the welcome (consent) call: who we are, then ask for two minutes (no check-in questions yet). */
+const CONSENT_GREETING: Record<string, (n: string, f: string) => string> = {
+  en: (n, f) => `Namaste ${n}! I'm Saathi, an AI helper from KaiseHo. ${f} asked me to call you. Do you have two minutes to talk?`,
+  hi: (n, f) => `नमस्ते ${n}! मैं साथी हूँ, KaiseHo की AI सहायक। ${f} ने मुझे आपसे बात करने को कहा है। क्या आपके पास दो मिनट हैं?`,
+  kn: (n, f) => `ನಮಸ್ಕಾರ ${n}! ನಾನು ಸಾಥಿ, KaiseHo ಇಂದ AI ಸಹಾಯಕಿ. ${f} ಅವರು ನಿಮಗೆ ಕರೆ ಮಾಡಲು ಹೇಳಿದರು. ಎರಡು ನಿಮಿಷ ಮಾತಾಡಬಹುದಾ?`,
+};
+
+/** The prompt says "she" for brevity; this tells the agent who it's really talking to, including grammar. */
+function genderNote(elder: Elder): string {
+  if (elder.gender === "male") return `${elder.preferredName} is a man. Wherever these instructions say she/her, mean he/him, and use masculine grammar in every language (Hindi: "aap kaise hain", "chahenge", "gaye the"; never "kaisi", "chahengi").`;
+  if (elder.gender === "female") return `${elder.preferredName} is a woman: use feminine grammar where a language needs it (Hindi: "aap kaisi hain").`;
+  return `Use respectful, gender-neutral phrasing for ${elder.preferredName} where you can.`;
+}
+
+/** Make the stock greeting match the parent's gender (only Hindi and Marathi mark it). */
+function genderGreeting(text: string, elder: Elder): string {
+  if (elder.gender !== "male") return text;
+  return text.replace("आप कैसी हैं", "आप कैसे हैं").replace("तुम्ही कशा आहात", "तुम्ही कसे आहात");
+}
 
 export async function buildContext(
   elder: Elder,
@@ -109,14 +134,23 @@ export async function buildContext(
     fasting_note: reason === "reminder" ? "none" : await fastingNote(elder),
     lab_note: reason === "reminder" ? "none" : await labNote(elder),
     health_check_note: isDaily ? await healthCheckNote(elder) : "none",
+    watch_note: reason === "daily" || reason === "checkin" ? await watchNote(elder).catch(() => "none") : "none",
+    people_note: reason === "daily" || reason === "checkin" ? await peopleNote(elder).catch(() => "none") : "none",
+    scheme_note: reason === "daily" || reason === "checkin" ? schemeNote(elder, today) : "none",
+    scam_radar: reason === "daily" || reason === "checkin" ? await radarNote(elder).catch(() => "none") : "none",
+    appointment_note: reason === "reminder" || reason === "quicktest" ? "none" : await appointmentNote(elder).catch(() => "none"),
     elder_phone: elder.phone,
     primary_name: primary?.name ?? "the family", primary_phone: primary?.phone ?? "",
     secondary_name: secondary?.name ?? "none", secondary_phone: secondary?.phone ?? "",
     neighbour_name: neighbour?.name ?? "none", neighbour_phone: neighbour?.phone ?? "",
     caller_name: "none", family_status: "none", vendor_note: "none",
-    greeting: reason === "inbound"
-      ? `${(GREETING[elder.primaryLanguage] ?? GREETING.en)(elder.preferredName, primary?.name ?? "your family").split(/[,،]/)[0]}! KaiseHo here. Is everything all right, or can I do something for you?`
-      : (GREETING[elder.primaryLanguage] ?? GREETING.en)(elder.preferredName, primary?.name ?? "your family"),
+    greeting: reason === "consent"
+      ? (CONSENT_GREETING[elder.primaryLanguage] ?? CONSENT_GREETING.en)(elder.preferredName, primary?.name ?? "your family")
+      : reason === "inbound"
+        ? `${(GREETING[elder.primaryLanguage] ?? GREETING.en)(elder.preferredName, primary?.name ?? "your family").split(/[,،]/)[0]}! KaiseHo here. Is everything all right, or can I do something for you?`
+        : genderGreeting((GREETING[elder.primaryLanguage] ?? GREETING.en)(elder.preferredName, primary?.name ?? "your family"), elder),
+    gender_note: genderNote(elder),
+    family_availability: await (await import("./availability")).availabilityNote(elder),
     agent_team: "Sehat Didi (health worries, symptoms, stroke check), Chaukidar (suspicious calls, scams, OTP/KYC), Munshi ji (bills, pension, bank, paperwork, shop orders)",
     privacy_note: privateTopics.length ? `She asked to keep some ${[...new Set(privateTopics)].join("/")} topics private. Never bring them up or share them.` : "none",
   };

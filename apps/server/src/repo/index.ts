@@ -1,5 +1,6 @@
 import type {
-  Alert, Audit, Call, CheckIn, Appointment, Consent, Digest, Elder, Family, FamilyCall, Medication, MedLog, Member, Memory, Message, Need, Nudge, Occasion, Vital, Reminder, Turn, Story, StoryAsk, GameResult, Vendor, Errand, Automation, DayAdvisory, Bill, FamilyPlan, FamilyBrief, Bridge, HouseholdService, ServiceLog, HisaabPayment, LabTest, FastDay, HealthCheck, WatchDay,
+  Alert, Audit, Call, CheckIn, Appointment, Consent, Digest, Elder, Family, FamilyCall, Medication, MedLog, Member, Memory, Message, Need, Nudge, Occasion, Vital, Reminder, Turn, Story, StoryAsk, GameResult, Vendor, Errand, Automation, DayAdvisory, Bill, FamilyPlan, FamilyBrief, Bridge, HouseholdService, ServiceLog, HisaabPayment, LabTest, FastDay, HealthCheck, WatchDay, Person, Trace,
+ ScamSighting,
 } from "@kaiseho/shared";
 import { env } from "../env";
 import { DynamoRepo } from "./dynamoRepo";
@@ -120,6 +121,16 @@ export interface Repo {
   putWatchDay(d: WatchDay): Promise<void>;
   getWatchDay(elderId: string, date: string): Promise<WatchDay | undefined>;
   listWatchDays(elderId: string, sinceDate?: string): Promise<WatchDay[]>;
+  // the people she talks about (People map)
+  putPerson(p: Person): Promise<void>;
+  listPeople(elderId: string): Promise<Person[]>;
+  // community scam radar (pattern + city only)
+  putSighting(s: ScamSighting): Promise<void>;
+  listSightings(sinceIso: string): Promise<ScamSighting[]>;
+  // recorded live-event traces (call X-ray replay, emergency timeline)
+  putTrace(t: Trace): Promise<void>;
+  getTrace(elderId: string, traceId: string): Promise<Trace | undefined>;
+  listTraces(elderId: string): Promise<Trace[]>;
 
   // memories
   putMemory(m: Memory): Promise<void>;

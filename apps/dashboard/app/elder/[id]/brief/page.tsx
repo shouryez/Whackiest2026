@@ -55,7 +55,7 @@ export default function DoctorBrief() {
           </table>
         </section>
 
-        <section className="mt-5 grid gap-5 sm:grid-cols-2">
+        <section className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
             <h2 className="mb-2 font-bold">Mood & sleep</h2>
             <p>Average mood <b>{b.mood.average ?? "—"}/5</b>{b.mood.lowDays.length ? `; low on ${b.mood.lowDays.map(d).join(", ")}` : ""}.</p>

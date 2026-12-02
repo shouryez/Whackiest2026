@@ -24,7 +24,7 @@ export default function ConnectPage() {
   return (
     <div>
       <PageTitle kicker="One brain, two doors" title="Connect" />
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card>
           <CardHeader icon={Bot} tone="navy" kicker="Door 2 · for you" title="Ask Claude about Amma" />
           <p className="text-sm text-muted">Add KaiseHo as a custom MCP connector. Then ask “How was Amma this week?”, “What should I talk to her about tonight?”, “Her doctor added Telmisartan 40 mg at 9 PM”, or “Amma's gas is low, get it booked”: KaiseHo phones her gas agency once you tap ✅.</p>

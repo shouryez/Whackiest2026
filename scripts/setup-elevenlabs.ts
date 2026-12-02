@@ -155,7 +155,7 @@ async function ensureMcp(envKey: string, name: string, path: string, token: stri
 // ---------- 3. agents ----------
 const CALLER_PLACEHOLDERS = {
   elder_id: "eld_lakshmi", call_id: "call_browser_test", preferred_name: "Amma", elder_name: "Lakshmi", language: "Hindi",
-  family_contact_name: "Ravi", call_reason: "daily", local_time: "9:00 AM, Tuesday",
+  family_contact_name: "Ravi", call_reason: "daily", local_time: "9:00 AM, Tuesday", family_availability: "not set (anyone can be connected)", gender_note: "Amma is a woman: use feminine grammar where a language needs it (Hindi: \"aap kaisi hain\").",
   meds_today: "Metformin 500 mg after breakfast; Metformin 500 mg after dinner",
   med_ids: '{"Metformin 500 mg|morning":"med_metformin","Metformin 500 mg|night":"med_metformin"}',
   follow_ups: "Knee pain after climbing the temple stairs; Kamala aunty's cataract surgery on Friday",
@@ -163,6 +163,7 @@ const CALLER_PLACEHOLDERS = {
   last_call_summary: "Yesterday: slept well, took all medicines, mild knee pain.",
   weather_note: "Sunny, 31°C in Mysuru", reminder_text: "", privacy_note: "none", occasions: "none", pension_note: "none", today_topics: "What did she cook today?", vitals_note: "none", needs_update: "none", story_prompt: "none", voice_style: "CLEAR & QUICK (about 2 minutes). Respectful and efficient.", call_length: "about 2 minutes", errands_note: "none", advisory_note: "none", family_plans_note: "none", bills_note: "none",
   household_note: "none", fasting_note: "none", lab_note: "none", health_check_note: "none",
+  watch_note: "none", people_note: "none", scheme_note: "none", appointment_note: "none", scam_radar: "none",
   elder_phone: "+910000000000", primary_name: "Ravi", primary_phone: "+910000000001", secondary_name: "Priya", secondary_phone: "+910000000002",
   neighbour_name: "Kamala aunty", neighbour_phone: "+910000000003", caller_name: "none", family_status: "none", vendor_note: "none",
   agent_team: "Sehat Didi (health), Chaukidar (scams), Munshi ji (bills, pension, errands)",
@@ -188,6 +189,14 @@ const ERRAND_TRANSFER = sys("transfer_to_number", {
   transfer_rules: [{
     condition: "handoff_name is not none AND the shop needs a person to decide something you can't: advance payment, a different brand, a price above the limit, directions, a choice between options.",
     provider_configs: [{ type: "twilio", config: { type: "twilio_warm_conference_transfer", transfer_destination: { type: "phone", destination: "{{handoff_phone}}" } } }],
+  }],
+});
+/** The briefing agent puts the son or daughter straight through to her, on the same call. */
+const BRIEFING_TRANSFER = sys("transfer_to_number", {
+  transfers: [],
+  transfer_rules: [{
+    condition: "elder_phone is not none AND the person you're briefing asks to talk to {{elder_preferred_name}} now (\"connect me\", \"put me through\", \"let me talk to her\").",
+    provider_configs: [{ type: "twilio", config: { type: "twilio_warm_conference_transfer", transfer_destination: { type: "phone", destination: "{{elder_phone}}" } } }],
   }],
 });
 const FIRST_MESSAGE: Record<string, string> = {
@@ -242,7 +251,10 @@ async function upsertAgent(envKey: string, name: string, conversation_config: Re
     const cur = await el<{ conversation_config: Record<string, unknown> }>("GET", `/v1/convai/agents/${env[envKey]}`).catch(() => null);
     conversation_config = keepDashboardChoices(conversation_config, cur?.conversation_config ?? null);
   }
-  const body = { name, tags: ["kaiseho"], conversation_config, ...(platform_settings ? { platform_settings } : {}) };
+  // Privacy for every agent: no audio recording, and ElevenLabs deletes anything left after 1 day
+  // (our server already deletes each conversation there once its results are saved).
+  const privacy = { record_voice: false, retention_days: 1, delete_audio: true, delete_transcript_and_pii: true };
+  const body = { name, tags: ["kaiseho"], conversation_config, platform_settings: { ...(platform_settings ?? {}), privacy } };
   const send = async (b: typeof body) => {
     if (env[envKey]) {
       await el("PATCH", `/v1/convai/agents/${env[envKey]}`, b);
@@ -262,7 +274,7 @@ async function upsertAgent(envKey: string, name: string, conversation_config: Re
     console.log(`  (full config rejected, retrying with core settings)\n  ${(err as Error).message.slice(0, 300)}`);
     const agent = { ...(conversation_config.agent as Record<string, unknown>) };
     delete agent.dynamic_variables;
-    const id = await send({ name, tags: ["kaiseho"], conversation_config: { agent, tts: conversation_config.tts } } as typeof body);
+    const id = await send({ name, tags: ["kaiseho"], conversation_config: { agent, tts: conversation_config.tts }, platform_settings: { privacy } } as typeof body);
     console.log(`✓ Agent "${name}" ready with core settings (${id}). Add dynamic-variable defaults in the dashboard if you want browser tests.`);
     return id;
   }
@@ -407,26 +419,39 @@ async function main() {
     agent: {
       first_message: "Hi {{recipient_name}}, this is KaiseHo, the AI check-in assistant for {{elder_preferred_name}}. I'm calling about something urgent.",
       language: "en",
-      prompt: { prompt: briefingPrompt, llm: LLM, mcp_server_ids: [familyMcp] },
-      dynamic_variables: { dynamic_variable_placeholders: { recipient_name: "Ravi", relation: "son", elder_preferred_name: "Amma", alert_type: "scam", alert_summary: "Amma reported a digital-arrest scam call. She has not sent money.", alert_id: "alr_test", family_id: "fam_lakshmi", elder_address: "", recommended_actions: "Please call her today." } },
+      prompt: { prompt: briefingPrompt, llm: LLM, mcp_server_ids: [familyMcp], built_in_tools: { end_call: sys("end_call"), transfer_to_number: BRIEFING_TRANSFER } },
+      dynamic_variables: { dynamic_variable_placeholders: { recipient_name: "Ravi", relation: "son", elder_preferred_name: "Amma", alert_type: "scam", alert_summary: "Amma reported a digital-arrest scam call. She has not sent money.", alert_id: "alr_test", family_id: "fam_lakshmi", elder_address: "", recommended_actions: "Please call her today.", elder_id: "eld_lakshmi", elder_phone: "none" } },
     },
     // ElevenLabs rule: English agents must use turbo/flash v2 (non-English agents use v2.5+).
     tts: { voice_id: voice, model_id: "eleven_flash_v2" },
     conversation: { max_duration_seconds: 240 },
   });
 
-  // Clinic-calling agent (P2-14): English, its own narrow MCP door.
+  // Clinic-calling agent (P2-14): its own narrow MCP door. Nishant on the natural v4 model, so it sounds like a
+  // courteous person at a front desk rather than a robot; switches to Hindi or Kannada if the receptionist does.
   const clinicPrompt = extractFenced(read("agent/kaiseho-clinic.prompt.md"));
-  await upsertAgent("ELEVENLABS_CLINIC_AGENT_ID", "kaiseho-clinic", {
+  const CLINIC_VOICE = env.ELEVENLABS_CLINIC_VOICE_ID || "nA3lV1dWW9pBPUzJWMkF"; // Nishant
+  const clinicFirst = "Hello, good {{part_of_day}}! This is KaiseHo's AI assistant, calling for {{patient_name}}, a patient of {{doctor}}. Am I speaking with {{clinic_name}}?";
+  const clinicConfig = (tts: string) => ({
     agent: {
-      first_message: "Hello, I'm an AI assistant calling from KaiseHo on behalf of {{patient_name}}, a patient of {{doctor}}. Could I book a follow-up appointment, please?",
+      first_message: clinicFirst,
       language: "en",
-      prompt: { prompt: clinicPrompt, llm: LLM, mcp_server_ids: [clinicMcp] },
-      dynamic_variables: { dynamic_variable_placeholders: { appointment_id: "appt_test", elder_id: "eld_lakshmi", patient_name: "Lakshmi", doctor: "Dr. Rao", clinic_name: "Rao Clinic, Mysuru", preferred_time: "Thursday morning", reason: "a follow-up visit", today_local: "Monday", suggested_slot: "2026-12-03T10:30" } },
+      prompt: { prompt: clinicPrompt, llm: LLM, mcp_server_ids: [clinicMcp], built_in_tools: { end_call: sys("end_call"), language_detection: sys("language_detection") } },
+      dynamic_variables: { dynamic_variable_placeholders: { appointment_id: "appt_test", elder_id: "eld_lakshmi", patient_name: "Lakshmi", doctor: "Dr. Rao", clinic_name: "Rao Clinic, Mysuru", preferred_time: "Thursday morning", reason: "a follow-up visit", today_local: "Monday", suggested_slot: "2026-12-03T10:30", part_of_day: "morning", call_purpose: "book", existing_slot: "none", booking_ref: "none" } },
     },
-    tts: { voice_id: voice, model_id: "eleven_flash_v2" },
-    conversation: { max_duration_seconds: 180 },
+    language_presets: Object.fromEntries(["hi", "kn"].map((l) => [l, { overrides: { agent: { first_message: clinicFirst, language: l } } }])),
+    // Slightly lower stability = more natural intonation; a touch slower than default for a clear phone line.
+    tts: { voice_id: CLINIC_VOICE, model_id: tts, stability: 0.42, similarity_boost: 0.8, speed: 0.96 },
+    conversation: { max_duration_seconds: 300 },
+    turn: { turn_timeout: 12, turn_eagerness: "normal" },
   });
+  try {
+    await upsertAgent("ELEVENLABS_CLINIC_AGENT_ID", "kaiseho-clinic", clinicConfig(TEAM_TTS));
+  } catch {
+    console.log(`  (kaiseho-clinic: ${TEAM_TTS} rejected, retrying with eleven_flash_v2_5)`);
+    await upsertAgent("ELEVENLABS_CLINIC_AGENT_ID", "kaiseho-clinic", clinicConfig("eleven_flash_v2_5"));
+  }
+  console.log("✓ Clinic agent: Nishant voice, natural front-desk manner; English, Hindi or Kannada");
 
   // Errands agent: phones her saved shops through its own narrow door (docs/errands.md).
   const errandPrompt = extractFenced(read("agent/kaiseho-errands.prompt.md"));

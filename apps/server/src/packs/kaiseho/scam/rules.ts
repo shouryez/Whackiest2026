@@ -37,6 +37,8 @@ const PATTERNS: Record<Exclude<ScamPattern, "none">, Signal[]> = {
   electricity_cut: [
     ["power cut tonight", 0.45], ["electricity will be cut", 0.45], ["electricity cut", 0.4], ["disconnected tonight", 0.4],
     ["electricity", 0.15], ["bill not updated", 0.35], ["bill not paid", 0.3], ["electricity officer", 0.3], ["call this officer", 0.3],
+    ["power will be cut", 0.45], ["electricity will be disconnected", 0.45], ["will be cut tonight", 0.45], ["cut tonight", 0.35], ["electricity board", 0.2],
+    ["pay on a link", 0.35], ["pay through a link", 0.35], ["payment link", 0.3], ["click the link", 0.3], ["link sent by sms", 0.3],
     ["बिजली कट", 0.45], ["बिजली", 0.15], ["bijli", 0.15], ["bijli kat", 0.45], ["ಕರೆಂಟ್ ಕಟ್", 0.45], ["ವಿದ್ಯುತ್", 0.15], ["ಕರೆಂಟ್", 0.1],
   ],
   relative_emergency: [

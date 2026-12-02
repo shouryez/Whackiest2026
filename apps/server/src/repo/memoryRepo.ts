@@ -1,5 +1,6 @@
 import type {
-  Alert, Audit, Call, CheckIn, Appointment, Consent, Digest, Elder, Family, FamilyCall, Medication, MedLog, Member, Memory, Message, Need, Nudge, Occasion, Reminder, Turn, Vital, Story, StoryAsk, GameResult, Vendor, Errand, Automation, DayAdvisory, Bill, FamilyPlan, FamilyBrief, Bridge, HouseholdService, ServiceLog, HisaabPayment, LabTest, FastDay, HealthCheck, WatchDay,
+  Alert, Audit, Call, CheckIn, Appointment, Consent, Digest, Elder, Family, FamilyCall, Medication, MedLog, Member, Memory, Message, Need, Nudge, Occasion, Reminder, Turn, Vital, Story, StoryAsk, GameResult, Vendor, Errand, Automation, DayAdvisory, Bill, FamilyPlan, FamilyBrief, Bridge, HouseholdService, ServiceLog, HisaabPayment, LabTest, FastDay, HealthCheck, WatchDay, Person, Trace,
+ ScamSighting,
 } from "@kaiseho/shared";
 import type { Repo } from "./index";
 
@@ -47,6 +48,9 @@ export class MemoryRepo implements Repo {
   private fastDays = new Map<string, FastDay>(); // elderId#date
   private healthChecks = new Map<string, HealthCheck>();
   private watchDays = new Map<string, WatchDay>(); // elderId#date
+  private people = new Map<string, Person>(); // elderId#personId
+  private traces = new Map<string, Trace>(); // elderId#traceId
+  private sightings = new Map<string, ScamSighting>();
 
   async putFamily(f: Family) { this.families.set(f.familyId, f); }
   async getFamily(id: string) { return this.families.get(id); }
@@ -147,6 +151,13 @@ export class MemoryRepo implements Repo {
   async putWatchDay(d: WatchDay) { this.watchDays.set(`${d.elderId}#${d.date}`, d); }
   async getWatchDay(elderId: string, date: string) { return this.watchDays.get(`${elderId}#${date}`); }
   async listWatchDays(elderId: string, since?: string) { return [...this.watchDays.values()].filter((d) => d.elderId === elderId && (!since || d.date >= since)).sort((a, b) => a.date.localeCompare(b.date)); }
+  async putPerson(p: Person) { this.people.set(`${p.elderId}#${p.personId}`, p); }
+  async putSighting(s: ScamSighting) { this.sightings.set(s.sightingId, s); if (this.sightings.size > 2000) this.sightings.delete(this.sightings.keys().next().value!); }
+  async listSightings(sinceIso: string) { return [...this.sightings.values()].filter((s) => s.at >= sinceIso).sort((a, b) => b.at.localeCompare(a.at)); }
+  async putTrace(t: Trace) { this.traces.set(`${t.elderId}#${t.traceId}`, t); if (this.traces.size > 400) this.traces.delete(this.traces.keys().next().value!); }
+  async getTrace(elderId: string, traceId: string) { return this.traces.get(`${elderId}#${traceId}`); }
+  async listTraces(elderId: string) { return [...this.traces.values()].filter((t) => t.elderId === elderId).sort((a, b) => b.startedAt.localeCompare(a.startedAt)); }
+  async listPeople(elderId: string) { return [...this.people.values()].filter((p) => p.elderId === elderId).sort((a, b) => b.lastMentioned.localeCompare(a.lastMentioned)); }
   async putNeed(n: Need) { this.needs.set(n.needId, n); }
   async getNeed(elderId: string, needId: string) { const n = this.needs.get(needId); return n?.elderId === elderId ? n : undefined; }
   async listNeeds(elderId: string) { return [...this.needs.values()].filter((n) => n.elderId === elderId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); }
@@ -206,7 +217,7 @@ export class MemoryRepo implements Repo {
     for (const [k, e] of this.errands) if (e.familyId === familyId) this.errands.delete(k);
     for (const [k, a] of this.automations) if (a.familyId === familyId) this.automations.delete(k);
     dropByElder(this.advisories); dropByElder(this.briefs); dropByElder(this.bridges); dropByElder(this.services); dropByElder(this.serviceLogs);
-    dropByElder(this.hisaab); dropByElder(this.labTests); dropByElder(this.fastDays); dropByElder(this.healthChecks); dropByElder(this.watchDays);
+    dropByElder(this.hisaab); dropByElder(this.labTests); dropByElder(this.fastDays); dropByElder(this.healthChecks); dropByElder(this.watchDays); dropByElder(this.people); dropByElder(this.traces); dropByElder(this.sightings);
     for (const [k, b] of this.bills) if (b.familyId === familyId) this.bills.delete(k);
     for (const [k, p] of this.plans) if (p.familyId === familyId) this.plans.delete(k);
     for (const [k, a] of this.alerts) if (a.familyId === familyId) this.alerts.delete(k);

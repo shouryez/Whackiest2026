@@ -18,7 +18,7 @@ export type Severity = z.infer<typeof Severity>;
 export const AlertType = z.enum([
   "scam", "emergency", "no_answer", "missed_meds", "low_mood", "refill", "pause", "message", "health_change", "appointment",
   "pension", "occasion", "vital", "need", "story", "mind", "errand", "advisory", "bill", "plan", "automation",
-  "bridge", "checkin", "household", "fasting", "lab", "voice",
+  "bridge", "checkin", "household", "fasting", "lab", "voice", "social",
 ]);
 export type AlertType = z.infer<typeof AlertType>;
 
@@ -69,10 +69,14 @@ export interface Member {
   relation: "son" | "daughter" | "spouse" | "neighbour" | "grandchild" | "other";
   phone?: string;
   telegramChatId?: string;
+  /** Also send alerts on WhatsApp (Twilio sender; opted in with /whatsapp on). */
+  whatsapp?: boolean;
   /** grandchild: joins story calls only, never gets alerts. */
   role: "primary" | "secondary" | "neighbour" | "grandchild";
   alertLevels: Severity[];
   language: Lang;
+  /** Set from Telegram (🟢 free / 🔴 busy). Always expires; emergencies ignore it. */
+  availability?: { status: "free" | "busy"; until: string; setAt: string };
 }
 
 export interface Elder {
@@ -102,6 +106,10 @@ export interface Elder {
   clinics?: Clinic[];
   /** Pension life certificate (Jeevan Pramaan), due every November (plan.md P2-9). */
   pension?: PensionInfo;
+  /** Government schemes KaiseHo checks for (Ayushman Vay Vandana: free ₹5 lakh/year cover from age 70). */
+  /** Hospital mode: daily calls pause, siblings share bedside shifts, discharge restarts calls with a check. */
+  admission?: { active: boolean; hospital: string; reason?: string; since: string; byName: string; shifts: Record<string, string>; alertId?: string; dischargedAt?: string };
+  schemes?: { vayVandana?: { status: "has_card" | "no_card" | "unsure" | "not_interested" | "other_scheme"; updatedAt: string; askedOn?: string; by?: string } };
   /** Emergency health card (QR for neighbours / paramedics). */
   allergies?: string[];
   bloodGroup?: string;
@@ -248,6 +256,8 @@ export interface Call {
   inbound?: { kind: "elder" | "family" | "vendor" | "unknown"; who?: string; seconds?: number; /** What a child/shop/stranger said (never treated as her check-in). */ note?: string };
   /** Specialist agents that took over during the call (Sehat, Chaukidar, Munshi). */
   agents?: string[];
+  /** Memory-drift fingerprints: hashed 4-word shingles of her longer sentences (no text kept) + a short topic. */
+  fingerprints?: { topic: string; hashes: string[] }[];
   /** A family member joined this live call (Setu). */
   joinedBy?: string;
   /** Requests she made that the agent didn't act on, created after the call by the safety net. */
@@ -282,7 +292,8 @@ export interface Reminder {
   kind: "reminder" | "callback";
   text: string;
   whenUtc: string;
-  status: "scheduled" | "done" | "cancelled";
+  /** "missed": it came due while the server was offline for more than 30 minutes (the family is told). */
+  status: "scheduled" | "done" | "cancelled" | "missed";
   createdAt: string;
   /** "elder" (asked in a call) or "family:<memberId>". */
   createdBy?: string;
@@ -376,6 +387,10 @@ export interface Clinic {
   name: string;
   doctor: string;
   phone: string;
+  /** For ride links (Uber/Ola); found once from the name/address via OpenStreetMap if not given. */
+  address?: string;
+  lat?: number;
+  lon?: number;
 }
 
 export type AppointmentStatus = "requested" | "calling" | "confirmed" | "no_slot" | "failed" | "cancelled";
@@ -394,8 +409,16 @@ export interface Appointment {
   slotLocalIso?: string;
   slotSpoken?: string;
   notes?: string;
+  /** What the front desk told the clinic agent, for the family: reference, reporting time, fee, what to bring, who confirmed. */
+  details?: { bookingRef?: string; arriveBy?: string; fee?: string; bring?: string; spokeWith?: string };
   requestedBy: string; // "elder" | "family:<memberId>"
   mode?: "live" | "simulated";
+  /** A change the clinic agent is calling about right now (status "calling"): cancel or move this booking. */
+  change?: { action: "cancel" | "reschedule"; preferred?: string; reason?: string; previousSlot?: string; previousSpoken?: string; requestedBy: string; at: string };
+  /** A ride to the visit, booked through her saved driver/auto (an errand). */
+  ride?: { errandId: string; pickup: string; vendorName: string };
+  /** What she told KaiseHo the day after the visit. */
+  visit?: { went: boolean; doctorSaid?: string; newMedicine?: boolean; medicineWords?: string; nextVisit?: string; at: string };
   createdAt: string;
   updatedAt: string;
 }
@@ -493,6 +516,18 @@ export interface Errand {
   priceFlag?: string;
   elderTold?: boolean;
   deliveredConfirmedBy?: "elder" | "family";
+  /** This errand moves an earlier booking (her "ask them to come tomorrow instead"): the earlier errand's id. */
+  reschedules?: string;
+  /** What she asked the new time to be, in her words ("tomorrow evening"). */
+  rescheduleWanted?: string;
+  /** How many times KaiseHo reminded the family to approve (0, 1 after 2 h, 2 after 6 h). */
+  approvalReminders?: number;
+  /** She asked for it, nobody approved in time: tell her kindly in her next call (then true). */
+  elderToldExpired?: boolean;
+  /** Telegram messages showing this errand's transcript: the bot deletes them after TRANSCRIPT_RETENTION_HOURS. */
+  transcriptMessages?: { chatId: string; messageId: number; sentAt: string }[];
+  /** Repairs: what she said when asked "is it working now?". */
+  repairFixed?: boolean;
   /** The Telegram/dashboard cards for this errand, so every copy updates live. */
   alertIds?: string[];
   callMode?: "live" | "simulated";
@@ -708,6 +743,43 @@ export interface WatchDay {
   sleep?: Record<string, { start: string; end: string; minutes: number; stages: Partial<Record<"awake" | "light" | "deep" | "rem" | "sleeping" | "unknown", number>> }>;
   updatedAt: string;
 }
+/** Someone she talks about: built from her calls, for the family's "Her people" map and the loneliness trend. */
+export interface PersonMention {
+  date: string;
+  callId?: string;
+  how: "met" | "phone" | "talked_about";
+  feeling: "warm" | "neutral" | "worried" | "upset";
+  note?: string;
+}
+/** Community scam radar: a scam pattern seen by one parent (no names, no numbers, no words she said). */
+export interface ScamSighting { sightingId: string; city: string; pattern: string; elderId: string; familyId: string; at: string }
+
+/** A recorded run of live events (one call, one emergency, or a demo) for the X-ray replay and the emergency timeline. */
+export interface TraceStep { t: number; type: string; label?: string; tool?: string; tier?: string; ms?: number; actor?: string; status?: string; to?: string; relation?: string; mode?: string; agents?: string[]; severity?: string; channel?: string; ok?: boolean }
+export interface Trace {
+  elderId: string;
+  familyId: string;
+  traceId: string;
+  kind: "call" | "emergency" | "demo";
+  title: string;
+  startedAt: string;
+  endedAt?: string;
+  steps: TraceStep[];
+}
+
+export interface Person {
+  elderId: string;
+  /** Stable slug of the name, e.g. "kamala-aunty". */
+  personId: string;
+  name: string;
+  relation?: string;
+  places: string[];
+  mentions: PersonMention[];
+  firstMentioned: string;
+  lastMentioned: string;
+  updatedAt: string;
+}
+
 /** What the dashboard and the call context read: one day, summarised. */
 export interface WatchDaySummary {
   date: string;
@@ -733,6 +805,12 @@ export interface HealthCheck {
   fast?: { face?: "normal" | "droop" | "unsure"; arms?: "normal" | "weak" | "unsure"; speech?: "normal" | "slurred" | "unsure" };
   redFlags: string[];
   outcome: "emergency" | "doctor_soon" | "watch" | "fine";
+  /** After a fall: what Sehat Didi asked (and which blood thinners she takes, from her medicine list). */
+  fall?: { hitHead?: "yes" | "no" | "unsure"; canGetUp?: "yes" | "no" | "unsure"; minutesOnFloor?: number; bloodThinners?: string[] };
+  /** Medicines started in the 14 days before this symptom: possible side effect, for the doctor. */
+  newMedicines?: string[];
+  /** Readings she was asked to take now (she has the machine): "sugar" | "bp". */
+  readingsAsked?: string[];
   createdAt: string;
 }
 

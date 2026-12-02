@@ -1,5 +1,6 @@
 "use client";
 import { FileText } from "lucide-react";
+import { useElder } from "@/lib/elder";
 import { Fragment, useState } from "react";
 import { Badge, Card, Empty, PageTitle, cx } from "@/components/ui";
 import { clockSec, dayLabel } from "@/lib/format";
@@ -8,7 +9,8 @@ import { useApi } from "@/lib/live";
 interface AuditRow { sk: string; ts: string; actor: string; tool: string; tier: "T0" | "T1" | "T2" | "T3"; argsRedacted: Record<string, unknown>; resultSummary: string; ok: boolean; callId?: string }
 
 export default function AuditPage() {
-  const { data } = useApi<AuditRow[]>("/elders/eld_lakshmi/audit");
+  const { elderId } = useElder();
+  const { data } = useApi<AuditRow[]>(`/elders/${elderId}/audit`);
   const [open, setOpen] = useState<string | null>(null);
   const [tier, setTier] = useState<string>("all");
   const rows = (data ?? []).filter((r) => tier === "all" || r.tier === tier);

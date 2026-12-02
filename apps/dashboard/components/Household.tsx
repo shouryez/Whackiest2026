@@ -76,7 +76,7 @@ function AddService({ elderId, onDone }: { elderId: string; onDone: () => void }
   const [err, setErr] = useState<string | null>(null);
   const perUnit = kind === "milk" || kind === "newspaper";
   return (
-    <form className="mt-4 grid gap-2 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-sand sm:grid-cols-[auto_1fr_auto_auto]" onSubmit={async (e) => {
+    <form className="mt-4 grid grid-cols-1 gap-2 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-sand sm:grid-cols-[auto_1fr_auto_auto]" onSubmit={async (e) => {
       e.preventDefault(); setErr(null);
       try { await post(`/elders/${elderId}/home/services`, { kind, name: name || kind, ...(perUnit ? { rate: Number(amount), dailyQty: 1 } : { monthly: Number(amount), paidLeaves: 2 }) }); setName(""); setAmount(""); onDone(); }
       catch (x) { setErr((x as Error).message); }
@@ -100,7 +100,7 @@ export function HouseholdBoard({ elderId, n }: { elderId: string; n: string }) {
   const [plan, setPlan] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  if (!data) return <div className="grid gap-5 lg:grid-cols-12"><Skeleton className="h-80 lg:col-span-7" /><Skeleton className="h-80 lg:col-span-5" /></div>;
+  if (!data) return <div className="grid grid-cols-1 gap-5 lg:grid-cols-12"><Skeleton className="h-80 lg:col-span-7" /><Skeleton className="h-80 lg:col-span-5" /></div>;
   const m = data.hisaab.month;
   const current = new Date().toISOString().slice(0, 7);
   const due = data.labs.filter((t) => t.due && !t.booked);
@@ -110,7 +110,7 @@ export function HouseholdBoard({ elderId, n }: { elderId: string; n: string }) {
   const absences = data.hisaab.lines.reduce((t, l) => t + l.absent, 0);
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section id="hisaab" className="k-hcard scroll-mt-24 p-5 sm:p-7 lg:col-span-7">
           {/* header */}
           <div className="flex flex-wrap items-start justify-between gap-3">

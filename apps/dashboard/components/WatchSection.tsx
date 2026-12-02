@@ -191,7 +191,7 @@ export function WatchSection({ elderId }: { elderId: string }) {
         <section className="k-hcard p-6 text-[13px] text-muted">No watch data yet. Pair the phone app (docs/watch.md) and it appears here by itself.</section>
       ) : (
         <>
-          <div className="grid gap-5 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <section className="k-hcard flex min-h-[300px] flex-col p-6 lg:col-span-7">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5"><Chip><HeartPulse className="size-4" /></Chip><p className="text-[18px] font-medium tracking-[-0.02em]">Heart rate today</p></div>
@@ -205,7 +205,7 @@ export function WatchSection({ elderId }: { elderId: string }) {
             </section>
             <div className="lg:col-span-5"><SleepCard days={days} /></div>
           </div>
-          <div className="grid gap-5 md:grid-cols-12">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
             <div className="md:col-span-8"><StepsCard days={days} /></div>
             <div className="md:col-span-4"><RestingCard days={days} /></div>
           </div>

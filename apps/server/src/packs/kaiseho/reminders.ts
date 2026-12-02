@@ -3,7 +3,8 @@ import { ToolRejected } from "../../control/tiers";
 import { redactPII } from "../../control/redact";
 import { emit } from "../../engine/events";
 import { newId, nowIso } from "../../engine/ids";
-import { cancelJob, scheduleJob } from "../../engine/jobs";
+import { env } from "../../env";
+import { cancelJob, scheduleJob, type Job } from "../../engine/jobs";
 import { getRepo } from "../../repo";
 
 /**
@@ -51,12 +52,45 @@ export async function createReminder(elder: Elder, input: { kind: "reminder" | "
     status: "scheduled", createdAt: nowIso(), createdBy: input.createdBy,
   };
   await getRepo().putReminder(reminder);
-  await scheduleJob(reminder.reminderId, input.when, {
-    type: "call", elderId: elder.elderId, reason: input.kind, reminderId: reminder.reminderId,
-    ...(input.kind === "reminder" ? { extras: { reminder_text: reminder.text } } : {}),
-  });
+  await scheduleJob(reminder.reminderId, input.when, reminderJob(reminder));
   emit("call.scheduled", elder.familyId, { reason: input.kind, at: reminder.whenUtc, text: reminder.text, reminderId: reminder.reminderId, by: input.createdBy }, elder.elderId);
   return { ...reminder, whenSpoken: spokenWhen(input.when, elder.tz) };
+}
+
+function reminderJob(r: Reminder): Job {
+  return { type: "call", elderId: r.elderId, reason: r.kind, reminderId: r.reminderId, ...(r.kind === "reminder" ? { extras: { reminder_text: r.text } } : {}) };
+}
+
+/** How late a reminder may still be placed after a restart (a 6 pm "take your tablet" at 6:20 is still useful). */
+export const LATE_GRACE_MS = 30 * 60_000;
+
+/**
+ * On startup: local timers don't survive a restart, but every reminder/callback is saved, so re-arm them.
+ * Future ones are scheduled again; ones that came due while the server was down are placed now (within
+ * LATE_GRACE_MS) or marked missed and the family is told, never silently dropped.
+ */
+export async function restoreReminders(now = new Date()): Promise<{ rearmed: number; late: number; missed: number }> {
+  const out = { rearmed: 0, late: 0, missed: 0 };
+  if (env.SCHEDULER === "eventbridge") return out; // cloud schedules persist on their own
+  const repo = getRepo();
+  for (const elder of await repo.listAllElders()) {
+    for (const r of await repo.listReminders(elder.elderId)) {
+      if (r.status !== "scheduled") continue;
+      const at = Date.parse(r.whenUtc);
+      if (at > now.getTime()) { await scheduleJob(r.reminderId, new Date(at), reminderJob(r)); out.rearmed++; continue; }
+      if (now.getTime() - at <= LATE_GRACE_MS) { await scheduleJob(r.reminderId, new Date(now.getTime() + 5_000), reminderJob(r)); out.late++; continue; }
+      await repo.putReminder({ ...r, status: "missed" });
+      const { createAlert } = await import("./alerts");
+      await createAlert({
+        elder, severity: "watch", type: "checkin",
+        title: `Missed ${r.kind === "callback" ? "callback" : "reminder"} call for ${elder.preferredName}`,
+        body: `KaiseHo couldn't place the ${spokenWhen(new Date(at), elder.tz)} ${r.kind === "callback" ? "callback" : `reminder ("${r.text}")`} because the server was offline. Please call ${elder.preferredName} or set it again.`,
+        data: { reminderId: r.reminderId },
+      });
+      out.missed++;
+    }
+  }
+  return out;
 }
 
 export async function cancelReminder(elder: Elder, reminderId: string, by: string): Promise<Reminder> {
