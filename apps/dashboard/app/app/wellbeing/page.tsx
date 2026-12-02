@@ -65,7 +65,7 @@ function AreaCard({ d, i }: { d: Wellbeing["dims"][number]; i: number }) {
 }
 
 export default function WellbeingPage() {
-  const { elderId, n } = useElder();
+  const { elderId, n, p } = useElder();
   const { data: w } = useApi<Wellbeing>(`/elders/${elderId}/wellbeing`);
   const { data: trend } = useApi<TrendPoint[]>(`/elders/${elderId}/trends?days=14`);
   const { data: ov } = useApi<{ members?: { name: string; role: string }[]; elders: { elder: { elderId: string; name: string }; ring: "green" | "amber" | "red" | "grey"; liveCall: unknown }[] }>("/family/overview");
@@ -86,7 +86,7 @@ export default function WellbeingPage() {
       {!w ? <Skeleton className="h-[380px]" /> : (
         <>
           {/* ---------- greeting orb + six areas ---------- */}
-          <div id="today" className="grid scroll-mt-24 gap-5 lg:grid-cols-12">
+          <div id="today" className="grid grid-cols-1 scroll-mt-24 gap-5 lg:grid-cols-12">
             <section className="k-frame lg:col-span-5">
               <div className="k-dotted relative flex h-full min-h-[360px] flex-col items-center justify-center rounded-[24px] px-6 py-10 text-center">
                 <span className="rounded-full bg-[var(--k-hcard-bg)] p-1.5 shadow-[0_16px_34px_-14px_rgba(30,50,75,.55)]"><AmmaPortrait elderId={elderId} live={Boolean(card?.liveCall)} ring={card?.ring ?? "grey"} round zoom={2.1} className="size-[92px]" /></span>
@@ -95,7 +95,7 @@ export default function WellbeingPage() {
                 </h1>
                 <p className="mt-4 text-[13px] text-muted">
                   Wellbeing index <b className="font-semibold text-ink tabular">{w.today?.index ?? "—"}</b>
-                  {w.baseline.n >= 5 && <> · her usual {w.baseline.mean}</>}
+                  {w.baseline.n >= 5 && <> · {p.her} usual {w.baseline.mean}</>}
                 </p>
                 {w.voice && (
                   <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-paper/80 px-3 py-1.5 text-[12px] text-muted shadow-[var(--shadow-card)]">
@@ -115,7 +115,7 @@ export default function WellbeingPage() {
           </div>
 
           {/* ---------- her words + patterns ---------- */}
-          <div className="grid gap-5 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <section id="words" className="k-frame scroll-mt-24 lg:col-span-7">
               <div className="k-dotted h-full rounded-[24px] p-6">
                 <p className="flex items-center gap-2 text-[12.5px] text-muted"><Quote className="size-4" />Good moments from her calls</p>

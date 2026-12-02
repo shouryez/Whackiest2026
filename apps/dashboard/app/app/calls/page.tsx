@@ -106,7 +106,7 @@ export default function CallsPage() {
     <div className="space-y-6">
       {/* ---------- banner: Amma and her next call ---------- */}
       <section className="k-banner animate-fade-up relative overflow-hidden rounded-[30px] border">
-        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[200px_minmax(0,1fr)_auto] lg:items-center lg:gap-8">
+        <div className="relative grid grid-cols-1 gap-6 p-5 sm:p-7 lg:grid-cols-[200px_minmax(0,1fr)_auto] lg:items-center lg:gap-8">
           <div className="mx-auto w-full max-w-[220px]"><AmmaPortrait elderId={elderId} live={Boolean(card?.liveCall)} ring={card?.ring ?? "grey"} className="shadow-[0_18px_40px_-16px_rgba(0,0,0,.6)] ring-1 ring-white/15" /></div>
           <div className="min-w-0">
             <p className="font-mono text-[10.5px] tracking-[0.16em] text-muted uppercase">Calls · one a day, her way</p>
@@ -144,7 +144,7 @@ export default function CallsPage() {
       </div>
 
       {/* ---------- call length & mood + call quality ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section className="k-hcard p-6 lg:col-span-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div><p className="text-[12.5px] text-muted">Daily calls · last 14 days</p><p className="text-[18px] font-medium tracking-[-0.02em]">How long she talked, and how she sounded</p></div>
@@ -179,14 +179,14 @@ export default function CallsPage() {
       </div>
 
       {/* ---------- every call ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-8"><CallTimeline elderId={elderId} name={n} /></div>
         <div className="lg:col-span-4"><DigestCard elderId={elderId} name={n} /></div>
       </div>
 
       {/* ---------- settings ---------- */}
       <h2 id="style" className="scroll-mt-24 pt-2 text-[1.25rem] font-medium tracking-[-0.03em]">How KaiseHo calls her</h2>
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7"><CallStyleCard elderId={elderId} name={n} /></div>
         <div className="lg:col-span-5"><ScheduleCard elderId={elderId} name={n} /></div>
       </div>

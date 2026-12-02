@@ -212,7 +212,7 @@ export function NewErrand({ elderId, shops, n, onDone }: { elderId: string; shop
   const { data: overview } = useApi<{ members: Member[] }>("/family/overview");
   const me = overview?.members.find((m) => m.role === "primary");
   const v = usable.find((x) => x.vendorId === vendorId) ?? usable[0];
-  if (!usable.length) return <p className="text-[13px] text-muted">Add a shop {n} uses first (in “Her shops”), then KaiseHo can call it.</p>;
+  if (!usable.length) return <p className="text-[13px] text-muted">Add a shop {n} uses first (in “Shops”), then KaiseHo can call it.</p>;
   const shopShort = shortName(v.name);
   const submit = async () => {
     setErr(null); setBusy(true);
@@ -403,7 +403,7 @@ export function ErrandsBoard({ elderId, n }: { elderId: string; n: string }) {
     <div className="space-y-7">
       {/* ---------- banner: one sentence, one button ---------- */}
       <section className="k-banner animate-fade-up relative overflow-hidden rounded-[30px] border">
-        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[150px_minmax(0,1fr)_auto] lg:items-center lg:gap-8">
+        <div className="relative grid grid-cols-1 gap-6 p-5 sm:p-7 lg:grid-cols-[150px_minmax(0,1fr)_auto] lg:items-center lg:gap-8">
           <div className="mx-auto w-full max-w-[170px]"><AmmaPortrait elderId={elderId} live={Boolean(card?.liveCall)} ring={card?.ring ?? "grey"} label={false} className="shadow-[0_18px_40px_-16px_rgba(0,0,0,.6)] ring-1 ring-white/15" /></div>
           <div className="min-w-0">
             <p className="font-mono text-[10.5px] tracking-[0.16em] text-muted uppercase">Errands · Ho jayega</p>
@@ -429,27 +429,27 @@ export function ErrandsBoard({ elderId, n }: { elderId: string; n: string }) {
       {/* ---------- 1. what needs Ravi ---------- */}
       {needsYou.length > 0 && (
         <Section title="Needs your OK" count={needsYou.length} id="needs">
-          <div className="grid gap-4 xl:grid-cols-2">{needsYou.map((e) => <ErrandCard key={e.errandId} e={e} elderId={elderId} shops={data.vendors} onDone={reload} />)}</div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">{needsYou.map((e) => <ErrandCard key={e.errandId} e={e} elderId={elderId} shops={data.vendors} onDone={reload} />)}</div>
         </Section>
       )}
 
       {/* ---------- 2. what's moving ---------- */}
       <Section title="On the way" count={moving.length}>
-        {moving.length ? <div className="grid gap-4 xl:grid-cols-2">{moving.map((e) => <ErrandCard key={e.errandId} e={e} elderId={elderId} shops={data.vendors} onDone={reload} />)}</div>
+        {moving.length ? <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">{moving.map((e) => <ErrandCard key={e.errandId} e={e} elderId={elderId} shops={data.vendors} onDone={reload} />)}</div>
           : <div className="k-hcard p-6"><Empty icon={Bot} title="Nothing on the way">When {n} says “the gas is low” in her call, or you send an errand, it shows up here.</Empty></div>}
       </Section>
 
       {/* ---------- 3. everything else, one tab at a time ---------- */}
       <section>
-        <Segmented value={tab} onChange={setTab} options={[{ value: "shops", label: `Her shops · ${data.vendors.length}` }, { value: "history", label: "History & spending" }, { value: "safety", label: "How it's kept safe" }]} />
+        <Segmented value={tab} onChange={setTab} options={[{ value: "shops", label: `${n}'s shops · ${data.vendors.length}` }, { value: "history", label: "History & spending" }, { value: "safety", label: "How it's kept safe" }]} />
         <div className="mt-4">
           {tab === "shops" && (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{data.vendors.map((v) => <ShopCard key={v.vendorId} v={v} elderId={elderId} onDone={reload} />)}<AddShop elderId={elderId} onDone={reload} /></div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{data.vendors.map((v) => <ShopCard key={v.vendorId} v={v} elderId={elderId} onDone={reload} />)}<AddShop elderId={elderId} onDone={reload} /></div>
           )}
           {tab === "history" && (
-            <div className="grid gap-5 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
               <div className="k-hcard p-6 lg:col-span-8">
-                <p className="text-[12.5px] text-muted">Prices more than 15% above her usual are flagged</p>
+                <p className="text-[12.5px] text-muted">Prices more than 15% above the usual are flagged</p>
                 <p className="text-[18px] font-medium tracking-[-0.02em]">Past errands</p>
                 <div className="mt-3 divide-y divide-[var(--k-line)]">
                   {history.map((e) => (
@@ -468,7 +468,7 @@ export function ErrandsBoard({ elderId, n }: { elderId: string; n: string }) {
             </div>
           )}
           {tab === "safety" && (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {RULES.map((r) => (
                 <div key={r.t} className="k-hcard p-5">
                   <span className="grid size-10 place-items-center rounded-full bg-saffron-soft text-saffron"><r.icon className="size-[18px]" /></span>

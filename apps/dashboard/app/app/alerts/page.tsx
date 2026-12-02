@@ -9,10 +9,10 @@ import { useApi, useLive } from "@/lib/live";
 const ICON: Record<string, typeof Bell> = { scam: ShieldAlert, emergency: Siren, no_answer: PhoneOff, message: MessageCircleHeart, low_mood: HeartPulse, missed_meds: HeartPulse, health_change: HeartPulse };
 const FILTERS = [["open", "Needs action"], ["all", "Everything"], ["scam", "Scams"], ["emergency", "Emergencies"], ["message", "Messages"]] as const;
 const ROUTES: [string, string, "neutral" | "saffron" | "danger"][] = [
-  ["info", "On the dashboard and in the evening digest", "neutral"],
-  ["watch", "Included in the daily summary", "saffron"],
-  ["urgent", "Instant Telegram to Ravi (and Priya for scams)", "danger"],
-  ["emergency", "Everyone, briefing calls and the neighbour", "danger"],
+  ["info", "A quiet Telegram note to Ravi, plus the dashboard and the evening digest", "neutral"],
+  ["watch", "Telegram to Ravi and the daily summary (bookings and errands: Priya too)", "saffron"],
+  ["urgent", "Instant Telegram to Ravi and Priya (a fall, a scam, a worrying change)", "danger"],
+  ["emergency", "Everyone: Telegram, briefing calls and the neighbour", "danger"],
 ];
 
 export default function AlertsPage() {
@@ -32,15 +32,15 @@ export default function AlertsPage() {
         { label: "Needs action", value: needAction, foot: needAction ? "tap “Acknowledge” when you're on it" : "all quiet right now", icon: Bell, tone: needAction ? "danger" : "forest" },
         { label: "Scam alerts · 30 days", value: all.filter((a) => a.type === "scam" && a.createdAt >= monthAgo).length, foot: "cyber-fraud helpline 1930", icon: ShieldAlert, tone: "saffron" },
         { label: "Emergencies · 30 days", value: all.filter((a) => a.type === "emergency" && a.createdAt >= monthAgo).length, foot: "every phone rings", icon: Siren, tone: "rose" },
-        { label: "Handled", value: all.filter((a) => a.status !== "open").length, foot: `of ${all.length} alerts so far`, icon: CheckCheck, tone: "teal" },
+        { label: "Handled", value: all.filter((a) => a.status !== "open").length, foot: all.length ? `of ${all.length} alert${all.length === 1 ? "" : "s"} so far` : "nothing to handle yet", icon: CheckCheck, tone: "teal" },
       ]} />
 
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* the feed */}
         <div className="space-y-4 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-[17px] font-semibold tracking-[-0.02em]">{FILTERS.find(([k]) => k === f)?.[1]}<span className="ml-2 text-[13px] font-normal text-muted">{list.length}</span></h2>
-            <Segmented value={f} onChange={setF} options={FILTERS.map(([value, label]) => ({ value, label }))} />
+            <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1"><Segmented value={f} onChange={setF} options={FILTERS.map(([value, label]) => ({ value, label }))} /></div>
           </div>
           {list.length === 0 ? <Card><Empty icon={Check} title="Nothing needs you right now">KaiseHo will alert you the moment something does.</Empty></Card> : list.map((a) => {
             const Icon = ICON[a.type] ?? Info;

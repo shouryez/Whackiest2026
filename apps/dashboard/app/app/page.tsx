@@ -43,7 +43,7 @@ const fmtTime = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); 
 type Tab = "index" | "mood" | "pain" | "meds";
 
 export default function OverviewPage() {
-  const { elderId } = useElder();
+  const { elderId, p } = useElder();
   const { data, error } = useApi<Overview>("/family/overview");
   const { bump } = useLive();
   const [busy, setBusy] = useState<string | null>(null);
@@ -81,7 +81,7 @@ export default function OverviewPage() {
   }, [trend]);
 
   if (error) return <Card><Empty icon={ShieldCheck} title="Can't reach the KaiseHo server">Start it with <code>pnpm dev</code> ({error}).</Empty></Card>;
-  if (!data || !e) return <div className="grid gap-5 lg:grid-cols-12"><Skeleton className="h-96 lg:col-span-12" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /></div>;
+  if (!data || !e) return <div className="grid grid-cols-1 gap-5 lg:grid-cols-12"><Skeleton className="h-96 lg:col-span-12" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /><Skeleton className="h-32 lg:col-span-3" /></div>;
 
   const n = e.elder.preferredName;
   const word = w ? DAY_WORD(w.status, w.today?.index ?? null) : null;
@@ -107,7 +107,7 @@ export default function OverviewPage() {
       <section className="k-banner animate-fade-up relative overflow-hidden rounded-[30px] border">
         <div className="k-dots pointer-events-none absolute inset-y-0 right-0 w-1/2 [mask-image:linear-gradient(90deg,transparent,#000_60%)] opacity-60" aria-hidden />
         <div className="pointer-events-none absolute -top-40 -left-40 size-[420px] rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--k-brand)_16%,transparent),transparent_65%)]" aria-hidden />
-        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[220px_minmax(0,1fr)_320px] lg:gap-8">
+        <div className="relative grid grid-cols-1 gap-6 p-5 sm:p-7 lg:grid-cols-[220px_minmax(0,1fr)_320px] lg:gap-8">
           <div className="mx-auto w-full max-w-[260px] lg:max-w-none"><AmmaPortrait elderId={e.elder.elderId} live={Boolean(e.liveCall)} ring={e.ring} className="shadow-[0_18px_40px_-16px_rgba(0,0,0,.6)] ring-1 ring-white/15" /></div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
@@ -139,7 +139,7 @@ export default function OverviewPage() {
             {w ? (
               <>
                 <ScoreRing value={w.today?.index ?? null} size={176} label={STATUS_WORD[w.status]} baseline={w.baseline.n >= 5 ? w.baseline.mean : null} />
-                <p className="-mt-2 text-[11.5px] text-faint">○ marks her usual ({w.baseline.mean})</p>
+                <p className="-mt-2 text-[11.5px] text-faint">○ marks {p.her} usual ({w.baseline.mean})</p>
                 <div className="mt-4 grid w-full grid-cols-2 gap-x-4 gap-y-3">
                   {w.dims.filter((d) => d.now !== null).map((d) => <MeterRow key={d.dim} label={d.label} now={d.now!} before={d.before} color={DIM_COLOR[d.dim]} />)}
                 </div>
@@ -174,12 +174,12 @@ export default function OverviewPage() {
         onCall={() => act("call", `/elders/${e.elder.elderId}/call-now`)} calling={busy === "call"} />
 
       {/* ---------- fortnight chart + needs you ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="flex flex-col lg:col-span-8">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[12px] font-medium text-muted">From her daily calls</p>
-              <h2 className="text-[16.5px] font-semibold tracking-[-0.015em]">Her last two weeks</h2>
+              <p className="text-[12px] font-medium text-muted">From {p.her} daily calls</p>
+              <h2 className="text-[16.5px] font-semibold tracking-[-0.015em]">{p.Her} last two weeks</h2>
             </div>
             <Segmented value={tab} onChange={setTab} options={[{ value: "index", label: "Wellbeing" }, { value: "mood", label: "Mood" }, { value: "pain", label: painLabel(trend ?? []) }, { value: "meds", label: "Medicines" }]} />
           </div>
@@ -221,7 +221,7 @@ export default function OverviewPage() {
           </Card>
 
           <Card className="flex-1">
-            <CardHeader icon={CalendarClock} tone="navy" kicker="Coming up" title="Next for her" />
+            <CardHeader icon={CalendarClock} tone="navy" kicker="Coming up" title={`Next for ${p.herObj}`} />
             <ol className="relative space-y-3.5 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-sand">
               {upNext.slice(0, 4).map((u, i) => (
                 <li key={i}>
@@ -240,9 +240,9 @@ export default function OverviewPage() {
       </div>
 
       {/* ---------- latest check-in + nudge ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-7">
-          <CardHeader icon={PhoneCall} tone="saffron" kicker={lastDaily?.startedAt ? `Latest check-in · ${clock(lastDaily.startedAt)} · ${timeAgo(lastDaily.startedAt)}` : "Latest check-in"} title="What she told KaiseHo"
+          <CardHeader icon={PhoneCall} tone="saffron" kicker={lastDaily?.startedAt ? `Latest check-in · ${clock(lastDaily.startedAt)} · ${timeAgo(lastDaily.startedAt)}` : "Latest check-in"} title={`What ${p.she} told KaiseHo`}
             action={<Link href="/app/calls" className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-saffron hover:underline">All calls<ArrowUpRight className="size-3.5" /></Link>} />
           {e.lastCall?.summary ? <SummaryBlock summary={e.lastCall.summary} /> : <p className="text-sm text-muted">No summary yet. Press “Play demo call” to see one appear live.</p>}
           {lastDaily && (
@@ -260,12 +260,12 @@ export default function OverviewPage() {
       {/* ---------- everything else: one tap away, not on this page ---------- */}
       <section>
         <h2 className="mb-3 text-[1.25rem] font-medium tracking-[-0.03em]">More about {n}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {[
             { href: "/app/wellbeing#insights", icon: Lightbulb, tone: "bg-[#d6ebf6] text-[#1f5f80]", t: "What to know & what to do", d: insightLine },
             { href: "/app/family", icon: ShoppingBasket, tone: "bg-saffron-soft text-saffron", t: "Household list", d: needsLine },
             { href: "/app/stories", icon: BookOpen, tone: "bg-[#fbefd6] text-[#8a5d0c]", t: "Story book", d: book ? `${book.stories.length} chapter${book.stories.length === 1 ? "" : "s"} in her words` : "Her life, in her words" },
-            { href: "/app/people", icon: HeartHandshake, tone: "bg-[#ffe7d1] text-[#8a3b0c]", t: "Her people", d: "Who she talks about, and how often" },
+            { href: "/app/people", icon: HeartHandshake, tone: "bg-[#ffe7d1] text-[#8a3b0c]", t: `${p.Her} people`, d: `Who ${p.she} talk${p.s} about, and how often` },
             { href: "/app/automations", icon: Workflow, tone: "bg-good-soft text-good", t: "Automations", d: "Things that happen on their own" },
           ].map((x) => (
             <Link key={x.href} href={x.href} className="k-hcard group flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
