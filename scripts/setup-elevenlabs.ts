@@ -283,12 +283,26 @@ async function upsertAgent(envKey: string, name: string, conversation_config: Re
 // ---------- 4. phone number ----------
 async function ensurePhone(agentId: string) {
   type P = { phone_number_id: string; phone_number: string; label: string; provider: string; assigned_agent?: { agent_id: string } | null };
-  const nums = await el<P[]>("GET", "/v1/convai/phone-numbers");
+  let nums = await el<P[]>("GET", "/v1/convai/phone-numbers");
+  // Switching Twilio accounts: the number in .env (TWILIO_PHONE_NUMBER) is imported into ElevenLabs
+  // with that account's SID/token, and becomes the caller's number. Old imports are left untouched.
+  const want = env.TWILIO_PHONE_NUMBER?.replace(/\s+/g, "");
+  if (want && env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && !nums.some((n) => n.phone_number.replace(/\s+/g, "") === want)) {
+    try {
+      const r = await el<{ phone_number_id: string }>("POST", "/v1/convai/phone-numbers", { provider: "twilio", phone_number: want, label: `KaiseHo ${want.slice(-4)}`, sid: env.TWILIO_ACCOUNT_SID, token: env.TWILIO_AUTH_TOKEN });
+      console.log(`✓ Imported Twilio number ${want} into ElevenLabs (${r.phone_number_id})`);
+      saveEnv("ELEVENLABS_PHONE_NUMBER_ID", r.phone_number_id);
+      env.ELEVENLABS_PHONE_NUMBER_ID = r.phone_number_id;
+      nums = await el<P[]>("GET", "/v1/convai/phone-numbers");
+    } catch (err) {
+      console.log(`! Couldn't import ${want} into ElevenLabs: ${(err as Error).message.slice(0, 200)}`);
+    }
+  }
   if (!nums.length) {
     console.log("! No phone number imported yet. In ElevenLabs: Agents → Phone Numbers → Import → Twilio, then re-run this script.");
     return;
   }
-  const num = nums.find((n) => n.phone_number_id === env.ELEVENLABS_PHONE_NUMBER_ID) ?? nums.find((n) => n.provider === "twilio") ?? nums[0];
+  const num = (want ? nums.find((n) => n.phone_number.replace(/\s+/g, "") === want) : undefined) ?? nums.find((n) => n.phone_number_id === env.ELEVENLABS_PHONE_NUMBER_ID) ?? nums.find((n) => n.provider === "twilio") ?? nums[0];
   if (num.assigned_agent?.agent_id !== agentId) await el("PATCH", `/v1/convai/phone-numbers/${num.phone_number_id}`, { agent_id: agentId });
   saveEnv("ELEVENLABS_PHONE_NUMBER_ID", num.phone_number_id);
   console.log(`✓ Phone ${num.phone_number} (${num.provider}) → kaiseho-caller`);
