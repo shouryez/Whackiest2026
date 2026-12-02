@@ -44,15 +44,30 @@ export async function nearbyHelp(elder: Pick<Elder, "lat" | "lon">, fetcher?: ty
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < WEEK) return hit.v;
   const q = `[out:json][timeout:10];(nwr["amenity"~"hospital|clinic"](around:4000,${elder.lat},${elder.lon});nwr["amenity"="pharmacy"](around:2000,${elder.lat},${elder.lon}););out center 60;`;
+  const viaNominatim = async (): Promise<NearbyHelp | null> => {
+    // Fallback: Nominatim search inside a ~4 km box (Overpass refuses some cloud IPs). 1 request/second policy.
+    const d = 0.036;
+    const box = `${elder.lon! - d},${elder.lat! + d},${elder.lon! + d},${elder.lat! - d}`;
+    const els: OsmEl[] = [];
+    for (const [q, amenity] of [["hospital", "hospital"], ["pharmacy", "pharmacy"]] as const) {
+      const r = await (fetcher ?? fetch)(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&bounded=1&q=${q}&viewbox=${box}`, { headers: { "User-Agent": "KaiseHo/1.0 (elder-care app)", "Accept-Language": "en" }, signal: AbortSignal.timeout(10000) });
+      if (r.ok) for (const p of (await r.json()) as { lat: string; lon: string; name?: string; type?: string; display_name?: string }[]) els.push({ lat: Number(p.lat), lon: Number(p.lon), tags: { amenity: p.type === "clinic" || p.type === "doctors" ? "clinic" : amenity, name: p.name || (p.display_name ?? "").split(",")[0] } });
+      if (!fetcher) await new Promise((res) => setTimeout(res, 1100));
+    }
+    if (!els.length) return null;
+    const v = parseOverpass({ lat: elder.lat!, lon: elder.lon! }, els);
+    cache.set(key, { at: Date.now(), v });
+    return v;
+  };
   try {
     const r = await (fetcher ?? fetch)("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "KaiseHo/1.0 (elder-care app)" }, body: `data=${encodeURIComponent(q)}`, signal: AbortSignal.timeout(12000) });
-    if (!r.ok) return hit?.v ?? null;
+    if (!r.ok) return (await viaNominatim().catch(() => null)) ?? hit?.v ?? null;
     const j = (await r.json()) as { elements?: OsmEl[] };
     const v = parseOverpass({ lat: elder.lat, lon: elder.lon }, j.elements ?? []);
     cache.set(key, { at: Date.now(), v });
     return v;
   } catch {
-    return hit?.v ?? null;
+    return (await viaNominatim().catch(() => null)) ?? hit?.v ?? null;
   }
 }
 
