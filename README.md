@@ -12,7 +12,7 @@ It runs on **Ek Call**, a phone-native MCP agent engine: **one MCP server, two d
 
 Safety rules (risk tiers, PII redaction, audit) are enforced **in the server, not in the prompt**. No tool can touch money, OTPs or IDs.
 
-<!-- whackiest:auto at-a-glance hash=5a01e43cf2 -->
+<!-- whackiest:auto at-a-glance hash=bab44ff4dd -->
 ## At a glance
 
 > **Problem.** Elderly parents in India often live alone while their children work in other cities. Weekly calls hide skipped medicines, worsening pain, loneliness and phone scams, and most elder-care apps need a smartphone they don't use. KaiseHo makes one consented AI phone call a day on any phone, in the parent's language, and turns it into MCP tools the family's AI assistant and dashboard can use.
@@ -25,7 +25,7 @@ Safety rules (risk tiers, PII redaction, audit) are enforced **in the server, no
 | MCP endpoints | `/mcp/agent`, `/mcp/clinic`, `/mcp/errand`, `/mcp/family` · 123 tools |
 | App pages | 28 (`/`, `/alerts`, `/app`, `/app/alerts`, `/app/audit`, `/app/automations`, …) |
 | Tests | 327 test cases in 36 files |
-| Size | 298 files · 4 packages |
+| Size | 300 files · 4 packages |
 <!-- /whackiest:auto -->
 
 ## Pitch deck
