@@ -340,9 +340,9 @@ describe("Telegram", () => {
     expect((await repo.getBill(DEMO.elderId, bill!.billId))!.status).toBe("paid");
   });
 
-  it("tool counts: 69 for the family door, 33 for the voice agents", () => {
-    expect(Object.keys(FAMILY_TOOLS)).toHaveLength(69);
-    expect(Object.keys(AGENT_TOOLS)).toHaveLength(33);
+  it("tool counts: 72 for the family door, 37 for the voice agents", () => {
+    expect(Object.keys(FAMILY_TOOLS)).toHaveLength(72);
+    expect(Object.keys(AGENT_TOOLS)).toHaveLength(37);
   });
 
   it("delete-all-data removes automations, bills, plans, briefs and advisories", async () => {
