@@ -12,7 +12,7 @@ It runs on **Ek Call**, a phone-native MCP agent engine: **one MCP server, two d
 
 Safety rules (risk tiers, PII redaction, audit) are enforced **in the server, not in the prompt**. No tool can touch money, OTPs or IDs.
 
-<!-- whackiest:auto at-a-glance hash=bd2656f952 -->
+<!-- whackiest:auto at-a-glance hash=c8fd3aa918 -->
 ## At a glance
 
 > **Problem.** Elderly parents in India often live alone while their children work in other cities. Weekly calls hide skipped medicines, worsening pain, loneliness and phone scams, and most elder-care apps need a smartphone they don't use. KaiseHo makes one consented AI phone call a day on any phone, in the parent's language, and turns it into MCP tools the family's AI assistant and dashboard can use.
@@ -22,10 +22,10 @@ Safety rules (risk tiers, PII redaction, audit) are enforced **in the server, no
 | Hackathon track | Track 01 · Make MCP Matter |
 | Project type | **AI / ML** (MCP tools for AI agents, LLM / voice-AI keys) · Web application (web frontend, 119 HTTP routes) |
 | Stack | Next.js, React, Tailwind CSS, TypeScript, Amazon Bedrock, Model Context Protocol (MCP), Hono, ElevenLabs voice agents, Twilio telephony |
-| MCP endpoints | `/mcp/agent`, `/mcp/clinic`, `/mcp/errand`, `/mcp/family` · 111 tools |
+| MCP endpoints | `/mcp/agent`, `/mcp/clinic`, `/mcp/errand`, `/mcp/family` · 118 tools |
 | App pages | 26 (`/`, `/alerts`, `/app`, `/app/alerts`, `/app/audit`, `/app/automations`, …) |
-| Tests | 291 test cases in 33 files |
-| Size | 267 files · 4 packages |
+| Tests | 307 test cases in 34 files |
+| Size | 272 files · 4 packages |
 <!-- /whackiest:auto -->
 
 ## Pitch deck
@@ -165,19 +165,19 @@ Model and voice settings come from `ELEVENLABS_API_KEY`, `ELEVENLABS_TTS_MODEL`,
 - `npm run eval:scam`: `tsx scripts/eval-scam.ts`
 <!-- /whackiest:auto -->
 
-<!-- whackiest:auto evaluation hash=d8e394c0c1 -->
+<!-- whackiest:auto evaluation hash=0b1ca14ccc -->
 ## Evaluation
 
-- **291 automated test cases** in 33 files (Vitest)
+- **307 automated test cases** in 34 files (Vitest)
 - `pnpm eval:scam`: `tsx scripts/eval-scam.ts`
 - `pnpm test`: `pnpm --filter @kaiseho/server test`
 - `pnpm test:tools`: `node --test "tools/whackiest/test/*.test.mjs"`
 <!-- /whackiest:auto -->
 
-<!-- whackiest:auto interfaces hash=a129b1ab6e -->
+<!-- whackiest:auto interfaces hash=9e1258ca66 -->
 ## API and interfaces
 
-**MCP doors:** `/mcp/agent`, `/mcp/clinic`, `/mcp/errand`, `/mcp/family` (111 tools in total)
+**MCP doors:** `/mcp/agent`, `/mcp/clinic`, `/mcp/errand`, `/mcp/family` (118 tools in total)
 
 | HTTP route group | Routes | Methods |
 |---|---|---|
