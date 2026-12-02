@@ -1,7 +1,7 @@
 "use client";
 import {
   Bell, BookOpen, CalendarHeart, Command, PanelLeftClose, PanelLeftOpen, HeartPulse, LayoutGrid, Lock, Menu, MessageSquareText, Moon, PhoneCall,
-  PhoneOutgoing, Play, Plug, Radio, ScrollText, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, UserPlus, Users, Workflow, X, House, PhoneForwarded, type LucideIcon,
+  PhoneOutgoing, Play, Plug, Radio, ScrollText, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, UserPlus, Users, Workflow, X, House, PhoneForwarded, HeartHandshake, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -21,6 +21,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     { href: "/app/health", label: "Health", icon: HeartPulse, hint: "medicines, readings, doctor" },
     { href: "/app/calls", label: "Calls", icon: PhoneCall, hint: "every call, style, schedule" },
     { href: "/app/wellbeing", label: "Wellbeing", icon: Sparkles, hint: "mood, patterns, insights" },
+    { href: "/app/people", label: "People", icon: HeartHandshake, hint: "who she talks about, loneliness" },
   ] },
   { group: "The family", items: [
     { href: "/app/errands", label: "Errands", icon: PhoneOutgoing, hint: "KaiseHo phones her shops" },

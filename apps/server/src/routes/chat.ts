@@ -14,6 +14,13 @@ const recent = new Map<string, number[]>();
 const LIMIT_PER_MIN = 20;
 
 export const chatApi = new Hono();
+
+/** GET /api/elders/:id/people: her circle for the "Her people" page (respects her share-memories choice). */
+chatApi.get("/elders/:id/people", async (c) => {
+  const elder = await getRepo().getElder(c.req.param("id"));
+  if (!elder) return c.json({ error: "not found" }, 404);
+  return c.json(await (await import("../packs/kaiseho/people")).peopleView(elder));
+});
 chatApi.post("/elders/:id/chat", async (c) => {
   const elder = await getRepo().getElder(c.req.param("id"));
   if (!elder) return c.json({ error: "not found" }, 404);

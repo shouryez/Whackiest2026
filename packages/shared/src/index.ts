@@ -18,7 +18,7 @@ export type Severity = z.infer<typeof Severity>;
 export const AlertType = z.enum([
   "scam", "emergency", "no_answer", "missed_meds", "low_mood", "refill", "pause", "message", "health_change", "appointment",
   "pension", "occasion", "vital", "need", "story", "mind", "errand", "advisory", "bill", "plan", "automation",
-  "bridge", "checkin", "household", "fasting", "lab", "voice",
+  "bridge", "checkin", "household", "fasting", "lab", "voice", "social",
 ]);
 export type AlertType = z.infer<typeof AlertType>;
 
@@ -713,6 +713,27 @@ export interface WatchDay {
   sleep?: Record<string, { start: string; end: string; minutes: number; stages: Partial<Record<"awake" | "light" | "deep" | "rem" | "sleeping" | "unknown", number>> }>;
   updatedAt: string;
 }
+/** Someone she talks about: built from her calls, for the family's "Her people" map and the loneliness trend. */
+export interface PersonMention {
+  date: string;
+  callId?: string;
+  how: "met" | "phone" | "talked_about";
+  feeling: "warm" | "neutral" | "worried" | "upset";
+  note?: string;
+}
+export interface Person {
+  elderId: string;
+  /** Stable slug of the name, e.g. "kamala-aunty". */
+  personId: string;
+  name: string;
+  relation?: string;
+  places: string[];
+  mentions: PersonMention[];
+  firstMentioned: string;
+  lastMentioned: string;
+  updatedAt: string;
+}
+
 /** What the dashboard and the call context read: one day, summarised. */
 export interface WatchDaySummary {
   date: string;

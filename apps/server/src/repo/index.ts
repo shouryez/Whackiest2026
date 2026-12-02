@@ -1,5 +1,5 @@
 import type {
-  Alert, Audit, Call, CheckIn, Appointment, Consent, Digest, Elder, Family, FamilyCall, Medication, MedLog, Member, Memory, Message, Need, Nudge, Occasion, Vital, Reminder, Turn, Story, StoryAsk, GameResult, Vendor, Errand, Automation, DayAdvisory, Bill, FamilyPlan, FamilyBrief, Bridge, HouseholdService, ServiceLog, HisaabPayment, LabTest, FastDay, HealthCheck, WatchDay,
+  Alert, Audit, Call, CheckIn, Appointment, Consent, Digest, Elder, Family, FamilyCall, Medication, MedLog, Member, Memory, Message, Need, Nudge, Occasion, Vital, Reminder, Turn, Story, StoryAsk, GameResult, Vendor, Errand, Automation, DayAdvisory, Bill, FamilyPlan, FamilyBrief, Bridge, HouseholdService, ServiceLog, HisaabPayment, LabTest, FastDay, HealthCheck, WatchDay, Person,
 } from "@kaiseho/shared";
 import { env } from "../env";
 import { DynamoRepo } from "./dynamoRepo";
@@ -120,6 +120,9 @@ export interface Repo {
   putWatchDay(d: WatchDay): Promise<void>;
   getWatchDay(elderId: string, date: string): Promise<WatchDay | undefined>;
   listWatchDays(elderId: string, sinceDate?: string): Promise<WatchDay[]>;
+  // the people she talks about (People map)
+  putPerson(p: Person): Promise<void>;
+  listPeople(elderId: string): Promise<Person[]>;
 
   // memories
   putMemory(m: Memory): Promise<void>;

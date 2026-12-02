@@ -143,6 +143,7 @@ export async function seedDemo(opts: { resetEvents?: boolean; inLaws?: boolean }
   await sty("sty_advice", 4, "What I'd tell my grandchildren", "Wisdom", "Eat on time, call your mother, and never lend money you can't forget about. And keep one plant. When everything else is going wrong, a plant that needs water every morning reminds you that small things can still go right. That is why I keep my jasmine on the balcony.", ["Aarav"], undefined, "What advice would you give your grandchildren?");
   await repo.putStoryAsk({ elderId: elder.elderId, askId: "ask_first_film", question: "Ajji, what was the first film you saw in a cinema hall?", fromName: "Aarav", status: "waiting", createdAt: `${addDays(today, -1)}T12:00:00Z` });
 
+  await (await import("./people")).seedPeople(elder);
   await repo.putMessage({ elderId: elder.elderId, messageId: "msg_ravi_sunday", direction: "to_elder", fromName: "Ravi", text: "I'll visit on Sunday", delivered: false, createdAt });
 
   // Automations (docs/n8n.md): all eight on for the demo, built in, with a believable last run each.

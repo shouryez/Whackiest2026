@@ -96,6 +96,8 @@ export async function buildChatContext(elder: Elder): Promise<string> {
     const stories = (await repo.listStories(elder.elderId)).slice(0, 6);
     if (stories.length) parts.push(lines("Her story book", stories.map((s) => `- "${s.title}": ${s.text.slice(0, 160)}`)));
   }
+  const people = await (await import("./people")).peopleContextLines(elder);
+  if (people.length) parts.push(lines("People in her life (from her calls)", people));
   const msgs = (await repo.listMessages(elder.elderId)).slice(-6);
   parts.push(lines("Recent messages", msgs.map((m) => `- ${day(m.createdAt)} ${m.direction === "to_elder" ? `${m.fromName} → ${n}` : `${n} → ${m.toNames?.join(", ") ?? "family"}`}: ${m.text.slice(0, 140)}${m.delivered ? "" : " (not delivered yet)"}`)));
 
