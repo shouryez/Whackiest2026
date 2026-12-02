@@ -12,7 +12,7 @@ It runs on **Ek Call**, a phone-native MCP agent engine: **one MCP server, two d
 
 Safety rules (risk tiers, PII redaction, audit) are enforced **in the server, not in the prompt**. No tool can touch money, OTPs or IDs.
 
-<!-- whackiest:auto at-a-glance hash=8b6f6ba442 -->
+<!-- whackiest:auto at-a-glance hash=bc3def31e8 -->
 ## At a glance
 
 > **Problem.** Elderly parents in India often live alone while their children work in other cities. Weekly calls hide skipped medicines, worsening pain, loneliness and phone scams, and most elder-care apps need a smartphone they don't use. KaiseHo makes one consented AI phone call a day on any phone, in the parent's language, and turns it into MCP tools the family's AI assistant and dashboard can use.
@@ -23,9 +23,9 @@ Safety rules (risk tiers, PII redaction, audit) are enforced **in the server, no
 | Project type | **AI / ML** (MCP tools for AI agents, LLM / voice-AI keys) · Web application (web frontend, 117 HTTP routes) |
 | Stack | Next.js, React, Tailwind CSS, TypeScript, Amazon Bedrock, Model Context Protocol (MCP), Hono, ElevenLabs voice agents, Twilio telephony |
 | MCP endpoints | `/mcp/agent`, `/mcp/clinic`, `/mcp/errand`, `/mcp/family` · 110 tools |
-| App pages | 25 (`/`, `/alerts`, `/app`, `/app/alerts`, `/app/audit`, `/app/automations`, …) |
-| Tests | 273 test cases in 28 files |
-| Size | 255 files · 4 packages |
+| App pages | 26 (`/`, `/alerts`, `/app`, `/app/alerts`, `/app/audit`, `/app/automations`, …) |
+| Tests | 280 test cases in 29 files |
+| Size | 259 files · 4 packages |
 <!-- /whackiest:auto -->
 
 ## Pitch deck
@@ -165,16 +165,16 @@ Model and voice settings come from `ELEVENLABS_API_KEY`, `ELEVENLABS_TTS_MODEL`,
 - `npm run eval:scam`: `tsx scripts/eval-scam.ts`
 <!-- /whackiest:auto -->
 
-<!-- whackiest:auto evaluation hash=e38a16ecb6 -->
+<!-- whackiest:auto evaluation hash=8354ac036b -->
 ## Evaluation
 
-- **273 automated test cases** in 28 files (Vitest)
+- **280 automated test cases** in 29 files (Vitest)
 - `pnpm eval:scam`: `tsx scripts/eval-scam.ts`
 - `pnpm test`: `pnpm --filter @kaiseho/server test`
 - `pnpm test:tools`: `node --test "tools/whackiest/test/*.test.mjs"`
 <!-- /whackiest:auto -->
 
-<!-- whackiest:auto interfaces hash=7963bc424b -->
+<!-- whackiest:auto interfaces hash=f0b11a6c61 -->
 ## API and interfaces
 
 **MCP doors:** `/mcp/agent`, `/mcp/clinic`, `/mcp/errand`, `/mcp/family` (110 tools in total)
@@ -192,7 +192,7 @@ Model and voice settings come from `ELEVENLABS_API_KEY`, `ELEVENLABS_TTS_MODEL`,
 | `/alerts` | 2 | POST, GET |
 | `/live` | 2 | GET |
 
-**Pages:** `/` · `/alerts` · `/app` · `/app/alerts` · `/app/audit` · `/app/automations` · `/app/calls` · `/app/connect` · `/app/errands` · `/app/family` · `/app/health` · `/app/home` · `/app/life` · `/app/line` · `/app/onboard` · `/app/privacy` · `/app/stories` · `/app/wellbeing` · `/audit` · `/connect` · `/elder/[id]` · `/elder/[id]/brief` · `/live` · `/onboard` · `/privacy`
+**Pages:** `/` · `/alerts` · `/app` · `/app/alerts` · `/app/audit` · `/app/automations` · `/app/calls` · `/app/connect` · `/app/errands` · `/app/family` · `/app/health` · `/app/home` · `/app/life` · `/app/line` · `/app/onboard` · `/app/people` · `/app/privacy` · `/app/stories` · `/app/wellbeing` · `/audit` · `/connect` · `/elder/[id]` · `/elder/[id]/brief` · `/live` · `/onboard` · `/privacy`
 <!-- /whackiest:auto -->
 
 <!-- whackiest:auto tech-stack hash=3a48be1e7f -->
