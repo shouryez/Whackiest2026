@@ -904,6 +904,18 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>): Prom
         await answerCallback(cb.id, "");
         return;
       }
+      case "rd": {
+        if (!a2) break;
+        const { bookRide } = await import("./clinic");
+        try {
+          const r = await bookRide(elder, a2, me.name, `family:${me.memberId}`);
+          await edit(chatId, msgId, `${pressedHtml}\n\n🚗 <i>${esc(me.name)} asked KaiseHo to book ${esc(r.vendorName)}: pick-up ${r.pickup} · ${now}. You'll get the confirmation here.</i>`);
+          await answerCallback(cb.id, `Calling ${r.vendorName} 🚗`);
+        } catch (err) {
+          await answerCallback(cb.id, (err as Error).message.slice(0, 190), true);
+        }
+        return;
+      }
       case "bk": {
         const appt = await requestAppointment(elder, { preferred: "this week, morning", reason: "BP review: high readings this week", requestedBy: `family:${me.memberId}` });
         await edit(chatId, msgId, `${pressedHtml}\n\n📞 <i>${esc(me.name)} asked KaiseHo to book ${esc(appt.doctor)} · ${now}. You'll get the time here.</i>`);

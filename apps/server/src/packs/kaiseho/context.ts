@@ -15,6 +15,10 @@ import { billsNote } from "./bills";
 import { householdNote } from "./household";
 import { fastingNote, healthCheckNote, labNote } from "./careplus";
 import { CALL_STYLES, styleGuide, styleOf } from "./callStyle";
+import { watchNote } from "./watch";
+import { peopleNote } from "./people";
+import { schemeNote } from "./schemes";
+import { appointmentNote } from "./clinic";
 
 /**
  * Context builder (plan.md Section 12.3): everything the agent needs, pushed as
@@ -129,6 +133,10 @@ export async function buildContext(
     fasting_note: reason === "reminder" ? "none" : await fastingNote(elder),
     lab_note: reason === "reminder" ? "none" : await labNote(elder),
     health_check_note: isDaily ? await healthCheckNote(elder) : "none",
+    watch_note: reason === "daily" || reason === "checkin" ? await watchNote(elder).catch(() => "none") : "none",
+    people_note: reason === "daily" || reason === "checkin" ? await peopleNote(elder).catch(() => "none") : "none",
+    scheme_note: reason === "daily" || reason === "checkin" ? schemeNote(elder, today) : "none",
+    appointment_note: reason === "reminder" || reason === "quicktest" ? "none" : await appointmentNote(elder).catch(() => "none"),
     elder_phone: elder.phone,
     primary_name: primary?.name ?? "the family", primary_phone: primary?.phone ?? "",
     secondary_name: secondary?.name ?? "none", secondary_phone: secondary?.phone ?? "",

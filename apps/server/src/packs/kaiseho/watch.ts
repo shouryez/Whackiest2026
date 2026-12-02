@@ -275,6 +275,35 @@ export function fillDemoDays(elderId: string, real: WatchDaySummary[], today: st
   return out;
 }
 
+const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : undefined; };
+
+/**
+ * Saathi's watch_note: only what's different from HER usual (the previous 14 days), with a gentle
+ * question to ask. "none" when nothing stands out or no watch data has arrived. Real data only.
+ */
+export async function watchNote(elder: Elder): Promise<string> {
+  const today = localDate(elder.tz);
+  const all = (await watchSummaries(elder, 16)).filter((d) => d.date <= today);
+  const t = all.find((d) => d.date === today);
+  const y = all.find((d) => d.date === addDays(today, -1));
+  const before = all.filter((d) => d.date < addDays(today, -1));
+  if (!t && !y) return "none";
+  const bits: string[] = [];
+  const usualSleep = median(before.map((d) => d.sleepMinutes).filter((x): x is number => typeof x === "number"));
+  if (t?.sleepMinutes !== undefined) {
+    const short = t.sleepMinutes < 300 || (usualSleep !== undefined && t.sleepMinutes < usualSleep - 90);
+    if (short) bits.push(`She slept only ${Math.floor(t.sleepMinutes / 60)} h ${t.sleepMinutes % 60} m last night${usualSleep ? ` (usually about ${Math.round(usualSleep / 60)} h)` : ""}. Ask gently how she slept and whether something kept her up.`);
+    else if (t.sleepStages?.awake && t.sleepStages.awake > 60) bits.push(`She was awake for about ${t.sleepStages.awake} minutes in the night. Ask if she woke up often.`);
+  }
+  const usualSteps = median(before.map((d) => d.steps).filter((x): x is number => typeof x === "number" && x > 0));
+  if (y?.steps !== undefined && usualSteps && usualSteps > 1500 && y.steps < usualSteps * 0.4) bits.push(`She walked much less yesterday (${y.steps.toLocaleString("en-IN")} steps; usually about ${usualSteps.toLocaleString("en-IN")}). Ask if she went out, and whether her knees or energy held her back.`);
+  else if (y?.steps !== undefined && usualSteps && y.steps > usualSteps * 1.6 && y.steps > 4000) bits.push(`She was more active than usual yesterday (${y.steps.toLocaleString("en-IN")} steps). Ask where she went; it's a nice thing to praise.`);
+  const usualRhr = median(before.map((d) => d.restingHr).filter((x): x is number => typeof x === "number"));
+  const rhr = t?.restingHr ?? y?.restingHr;
+  if (rhr && usualRhr && rhr >= usualRhr + 10) bits.push(`Her resting heart rate is ${rhr}, higher than her usual ${usualRhr}. Ask how she feels (tired, breathless, feverish?); if anything is off, bring in Sehat Didi.`);
+  return bits.length ? `From her watch: ${bits.join(" ")} Mention it as "your watch shows", never as a diagnosis, and only once.` : "none";
+}
+
 /** One gentle line for the call context: "Watch: slept 6 h 10 m (woke 06:40), 3,200 steps yesterday, resting HR 68." */
 export async function watchContextLine(elder: Elder): Promise<string | undefined> {
   const today = localDate(elder.tz);

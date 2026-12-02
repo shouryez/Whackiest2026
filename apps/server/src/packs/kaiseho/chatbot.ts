@@ -86,7 +86,11 @@ export async function buildChatContext(elder: Elder): Promise<string> {
   const errands = (await repo.listErrands(elder.elderId)).slice(0, 6);
   parts.push(lines("Errands (shops KaiseHo phoned)", errands.map((e) => `- ${day(e.createdAt)} ${e.vendorName}: ${e.items.map((i) => i.name).join(", ") || e.intent}, ${e.status.replace(/_/g, " ")}${e.outcome?.summary ? `: ${e.outcome.summary}` : ""}`)));
   const appts = (await repo.listAppointments(elder.elderId)).slice(0, 4);
-  parts.push(lines("Doctor appointments", appts.map((a) => `- ${a.doctor} at ${a.clinicName}: ${a.status.replace(/_/g, " ")}${a.slotSpoken ? `, ${a.slotSpoken}` : `, wanted ${a.preferred}`}`)));
+  parts.push(lines("Doctor appointments", appts.map((a) => `- ${a.doctor} at ${a.clinicName}: ${a.status.replace(/_/g, " ")}${a.slotSpoken ? `, ${a.slotSpoken}` : `, wanted ${a.preferred}`}${a.change ? ` (KaiseHo is calling to ${a.change.action === "cancel" ? "cancel" : `move it to ${a.change.preferred}`})` : ""}${a.ride ? `; ride booked, pick-up ${a.ride.pickup}` : ""}${a.visit?.doctorSaid ? `; after the visit she said the doctor said: ${a.visit.doctorSaid}` : ""}`)));
+  {
+    const v = (await import("./schemes")).vayVandanaStatus(elder);
+    parts.push(lines("Government health cover (Ayushman Vay Vandana, free for everyone 70+)", [v.age === null ? "- Age not saved" : v.eligible ? `- Eligible (age ${v.age}); card status: ${v.status.replace(/_/g, " ")}` : `- Not yet eligible (age ${v.age}; eligible in ${v.yearsToGo} years)`]));
+  }
   const reminders = (await repo.listReminders(elder.elderId)).filter((r) => r.status === "scheduled");
   parts.push(lines("Upcoming reminder calls", reminders.map((r) => `- ${new Date(r.whenUtc).toLocaleString("en-IN", { timeZone: elder.tz, weekday: "short", hour: "numeric", minute: "2-digit" })}: ${r.kind === "callback" ? "callback" : r.text}`)));
 
