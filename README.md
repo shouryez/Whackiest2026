@@ -12,7 +12,7 @@ It runs on **Ek Call**, a phone-native MCP agent engine: **one MCP server, two d
 
 Safety rules (risk tiers, PII redaction, audit) are enforced **in the server, not in the prompt**. No tool can touch money, OTPs or IDs.
 
-<!-- whackiest:auto at-a-glance hash=bc3def31e8 -->
+<!-- whackiest:auto at-a-glance hash=6a89662d1c -->
 ## At a glance
 
 > **Problem.** Elderly parents in India often live alone while their children work in other cities. Weekly calls hide skipped medicines, worsening pain, loneliness and phone scams, and most elder-care apps need a smartphone they don't use. KaiseHo makes one consented AI phone call a day on any phone, in the parent's language, and turns it into MCP tools the family's AI assistant and dashboard can use.
@@ -20,12 +20,12 @@ Safety rules (risk tiers, PII redaction, audit) are enforced **in the server, no
 | | |
 |---|---|
 | Hackathon track | Track 01 · Make MCP Matter |
-| Project type | **AI / ML** (MCP tools for AI agents, LLM / voice-AI keys) · Web application (web frontend, 117 HTTP routes) |
+| Project type | **AI / ML** (MCP tools for AI agents, LLM / voice-AI keys) · Web application (web frontend, 119 HTTP routes) |
 | Stack | Next.js, React, Tailwind CSS, TypeScript, Amazon Bedrock, Model Context Protocol (MCP), Hono, ElevenLabs voice agents, Twilio telephony |
 | MCP endpoints | `/mcp/agent`, `/mcp/clinic`, `/mcp/errand`, `/mcp/family` · 110 tools |
 | App pages | 26 (`/`, `/alerts`, `/app`, `/app/alerts`, `/app/audit`, `/app/automations`, …) |
-| Tests | 280 test cases in 29 files |
-| Size | 259 files · 4 packages |
+| Tests | 283 test cases in 30 files |
+| Size | 263 files · 4 packages |
 <!-- /whackiest:auto -->
 
 ## Pitch deck
@@ -165,10 +165,10 @@ Model and voice settings come from `ELEVENLABS_API_KEY`, `ELEVENLABS_TTS_MODEL`,
 - `npm run eval:scam`: `tsx scripts/eval-scam.ts`
 <!-- /whackiest:auto -->
 
-<!-- whackiest:auto evaluation hash=8354ac036b -->
+<!-- whackiest:auto evaluation hash=b25d932e7d -->
 ## Evaluation
 
-- **280 automated test cases** in 29 files (Vitest)
+- **283 automated test cases** in 30 files (Vitest)
 - `pnpm eval:scam`: `tsx scripts/eval-scam.ts`
 - `pnpm test`: `pnpm --filter @kaiseho/server test`
 - `pnpm test:tools`: `node --test "tools/whackiest/test/*.test.mjs"`
@@ -209,7 +209,7 @@ Model and voice settings come from `ELEVENLABS_API_KEY`, `ELEVENLABS_TTS_MODEL`,
 | Testing | Vitest |
 <!-- /whackiest:auto -->
 
-<!-- whackiest:auto structure hash=762f424d13 -->
+<!-- whackiest:auto structure hash=5630138f44 -->
 ## Project structure
 
 | Path | What's there |
@@ -221,7 +221,7 @@ Model and voice settings come from `ELEVENLABS_API_KEY`, `ELEVENLABS_TTS_MODEL`,
 | `.githooks` | git hooks (commit classification) |
 | `.github` | 1 GitHub Actions workflow |
 | `agent` | 6 agent prompts and setup notes |
-| `docs` | 11 design documents |
+| `docs` | 12 design documents |
 | `scripts` | 8 setup and demo scripts |
 | `tools` | developer tooling (wHACKiest commit hooks and README generator) |
 <!-- /whackiest:auto -->
