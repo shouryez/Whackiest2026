@@ -68,7 +68,7 @@ export function PeopleMap({ elderId, n }: { elderId: string; n: string }) {
   }[c.status];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-16">
       {/* ---------- headline: circle size + monthly trend ---------- */}
       <div className="grid gap-5 lg:grid-cols-12">
         <section className={cx("k-hcard flex flex-col p-6 lg:col-span-7", c.status === "shrinking" && "ring-1 ring-danger/30")}>
@@ -84,7 +84,7 @@ export function PeopleMap({ elderId, n }: { elderId: string; n: string }) {
           <p className="mt-3 max-w-[60ch] text-[13.5px] leading-relaxed text-muted">{statusLine}</p>
         </section>
         <section className="k-hcard p-6 lg:col-span-5">
-          <p className="text-[13px] font-semibold">Different people she mentioned, by month</p>
+          <p className="text-[13px] font-semibold">Different people {n} mentioned, by month</p>
           <div className="mt-4 flex h-[120px] items-end gap-3">
             {c.monthly.map((m, i) => (
               <div key={m.month} className="flex flex-1 flex-col items-center gap-1.5">
@@ -135,7 +135,7 @@ export function PeopleMap({ elderId, n }: { elderId: string; n: string }) {
             <span className={cx("grid size-12 shrink-0 place-items-center rounded-full text-[16px] font-semibold ring-2", TONE[person.feeling].bubble)}>{initials(person.name)}</span>
             <div className="min-w-0">
               <p className="text-[19px] font-medium tracking-[-0.02em]">{person.name}</p>
-              <p className="text-[12.5px] text-muted capitalize">{person.relation ?? "someone she knows"} · last mentioned {ago(person.daysSince)}</p>
+              <p className="text-[12.5px] text-muted"><span className="capitalize">{person.relation ?? "someone they know"}</span> · last mentioned {ago(person.daysSince)}</p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-1.5">
