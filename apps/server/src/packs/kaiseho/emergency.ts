@@ -58,6 +58,10 @@ export async function raiseEmergency(elder: Elder, kind: string, details: string
   const label = KIND_LABEL[kind] ?? kind;
   const meds = (await repo.listMedications(elder.elderId)).filter((m) => m.active).map((m) => `${m.name} ${m.dose}`).join(", ");
   const mental = kind === "mental_health";
+  // Nearest hospital (OpenStreetMap, cached): never let it delay an emergency by more than 2.5 s.
+  const { nearbyHelp, nearbyLine } = await import("./nearby");
+  const help = await Promise.race([nearbyHelp(elder).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+  const nearest = nearbyLine(help);
 
   const alert = await createAlert({
     elder, severity: "emergency", type: "emergency",
@@ -66,7 +70,8 @@ export async function raiseEmergency(elder: Elder, kind: string, details: string
     data: { kind, callId, address: elder.address, meds },
     telegramLines: mental
       ? [`👉 Please call her right now. Tele-MANAS (mental health): ${HELPLINES.teleManas}`]
-      : [`📍 ${elder.address ?? elder.city}`, `💊 ${meds}`, `👉 Call her now. Emergency: ${HELPLINES.emergency}`],
+      : [`📍 ${elder.address ?? elder.city}`, `💊 ${meds}`, ...(nearest ? [`🏥 ${nearest}`] : []), `👉 Call her now. Emergency: ${HELPLINES.emergency}`],
+    ...(help?.hospitals[0] && !mental ? { buttons: [[{ text: `🏥 Route to ${help.hospitals[0].name}`.slice(0, 60), url: help.hospitals[0].map }]] } : {}),
   });
 
   const primary = members.find((m) => m.role === "primary");
@@ -80,7 +85,7 @@ export async function raiseEmergency(elder: Elder, kind: string, details: string
     void emergencyRingAll(elder, alert, spoken).then((b) => postBridgeCard(b)).catch((err) => console.error("[ring-all]", err));
   } else {
     const calls: Promise<unknown>[] = [];
-    if (primary) calls.push(briefingCall(elder, alert, primary, { recommended_actions: "Call her right now; if she doesn't answer, ask the neighbour to go over." }));
+    if (primary) calls.push(briefingCall(elder, alert, primary, { recommended_actions: `Call her right now; if she doesn't answer, ask the neighbour to go over.${nearest ? ` ${nearest}.` : ""}` }));
     if (neighbour && !mental) calls.push(briefingCall(elder, alert, neighbour, { recommended_actions: `Please check on ${elder.preferredName} at home now.` }));
     void Promise.all(calls);
   }

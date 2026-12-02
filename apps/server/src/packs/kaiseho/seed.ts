@@ -37,7 +37,7 @@ export async function seedDemo(opts: { resetEvents?: boolean; inLaws?: boolean }
     status: "active", privacy: { shareMedicines: true, shareWellbeing: true, shareMemories: true }, createdAt,
     // Emergency desk rung with her details in an emergency (demo: placeholder unless DEMO_HOSPITAL_PHONE is set).
     hospital: { name: "Apollo BGS Hospital (emergency desk)", phone: process.env.DEMO_HOSPITAL_PHONE || "+910000000016" },
-    clinics: [{ clinicId: "clinic_rao", name: "Rao Clinic, Mysuru", doctor: "Dr. Rao", phone: process.env.DEMO_CLINIC_PHONE || "+910000000009" }],
+    clinics: [{ clinicId: "clinic_rao", name: "Rao Clinic, Mysuru", doctor: "Dr. Rao", phone: process.env.DEMO_CLINIC_PHONE || "+910000000009", address: "Rao Clinic, Kalidasa Road, Mysuru", lat: 12.3134, lon: 76.6469 }],
     // Retired school teacher: state pension through her bank; life certificate due every November (P2-9).
     pension: { pensioner: true, kind: "state", disbursedBy: "Canara Bank, Mysuru" },
     // Emergency card + home readings + LPG tracking.

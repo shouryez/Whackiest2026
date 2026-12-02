@@ -109,6 +109,10 @@ export async function confirmAppointment(elder: Elder, appointmentId: string, sl
   await repo.putMemory({ elderId: elder.elderId, memoryId: newId("mem"), type: "event", text: `Appointment with ${appt.doctor} on ${appt.slotSpoken}`,
     importance: 4, private: false, followUpAfter: appt.slotLocalIso.slice(0, 10), followUpDone: false, source: "tool", lastMentionedAt: nowIso(), createdAt: nowIso() });
 
+  // One-tap Uber / Ola with her home and the clinic filled in.
+  const rides = await import("./rides");
+  const links = await rides.rideLinks(elder, appt).catch(() => undefined);
+  const rideRow = links ? rides.rideButtons(links) : [];
   const { onAppointmentConfirmed } = await import("./automations");
   const calButtons = await onAppointmentConfirmed(elder, appt).catch(() => undefined);
   await createAlert({ elder, severity: "info", type: "appointment", title: moved ? `Appointment moved: ${appt.slotSpoken}` : `Appointment booked: ${appt.slotSpoken}`,
@@ -120,7 +124,7 @@ export async function confirmAppointment(elder: Elder, appointmentId: string, sl
       ...(moved ? [`🔁 Moved from ${moved.previousSpoken} at ${elder.preferredName}'s request.`] : []),
       "📅 Tap below to add it to your calendar, or plan to go with her. 🚗 Or let KaiseHo book her usual auto/driver.",
     ],
-    buttons: [...(calButtons ?? []), [{ text: "🚗 Book a ride for the visit", callback_data: `rd:${elder.elderId}:${appt.appointmentId}` }]] });
+    buttons: [...(calButtons ?? []), ...rideRow, [{ text: "🛺 Book her usual auto", callback_data: `rd:${elder.elderId}:${appt.appointmentId}` }]] });
   emit("appointment.updated", elder.familyId, { appointment: appt, label: `✅ ${appt.clinicName} confirmed ${appt.slotSpoken}` }, elder.elderId);
   return appt;
 }
@@ -158,7 +162,7 @@ async function closeAppointmentMemories(elder: Elder, appt: Appointment): Promis
 }
 
 /** "I can't go on Thursday": KaiseHo calls the clinic to cancel or move a confirmed booking. */
-export async function changeAppointment(elder: Elder, appointmentId: string, input: { action: "cancel" | "reschedule"; preferred?: string; reason?: string; requestedBy: string }): Promise<Appointment> {
+export async function changeAppointment(elder: Elder, appointmentId: string, input: { action: "cancel" | "reschedule"; preferred?: string; reason?: string; requestedBy: string; simulated?: boolean }): Promise<Appointment> {
   const repo = getRepo();
   const appt = await repo.getAppointment(elder.elderId, appointmentId);
   if (!appt) throw new Error("unknown appointment");
@@ -172,7 +176,7 @@ export async function changeAppointment(elder: Elder, appointmentId: string, inp
   await createAlert({ elder, severity: "info", type: "appointment",
     title: `${input.requestedBy === "elder" ? `${elder.preferredName} asked to` : "Asked to"} ${input.action === "cancel" ? "cancel" : "move"} the appointment with ${appt.doctor}`,
     body: `${appt.slotSpoken}${input.action === "reschedule" ? ` → ${input.preferred}` : ""}${input.reason ? ` (${input.reason})` : ""}. KaiseHo is calling ${appt.clinicName} now.`, data: { appointmentId } });
-  return callClinic(elder, appt);
+  return callClinic(elder, appt, { simulated: input.simulated });
 }
 
 /** The clinic confirmed the cancellation (clinic agent tool or simulation). */

@@ -94,6 +94,9 @@ export async function tickCareWatch(now = new Date()): Promise<void> {
     if (elder.status === "pending_consent" || elder.status === "stopped") continue;
     await checkSchemes(elder).catch(() => false);
     await checkWatchSafety(elder, now).catch((err) => console.warn("[care-watch]", (err as Error).message));
+    await (await import("./rides")).rideReminders(elder, now).catch((err) => console.warn("[rides]", (err as Error).message));
+    // Keep the nearest-hospital list warm so an emergency never waits for the map.
+    void (await import("./nearby")).nearbyHelp(elder).catch(() => null);
   }
 }
 

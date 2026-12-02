@@ -256,9 +256,10 @@ export const change_appointment: AgentTool<typeof changeApptShape> = {
     label: (a) => `🏥 ${a.action === "cancel" ? "Cancel" : `Move to ${a.preferred ?? "another time"}`}: doctor's appointment`,
     run: async (a, { elder }) => {
       if (!a.elder_consented) throw new ToolRejected("she hasn't said yes", "confirm with her first, then retry with elder_consented=true");
-      await ensureCall(elder.elderId, a.call_id);
+      const call = await ensureCall(elder.elderId, a.call_id);
       const { changeAppointment } = await import("../clinic");
-      await changeAppointment(elder, a.appointment_id, { action: a.action, preferred: a.preferred, reason: a.reason, requestedBy: "elder" });
+      // A simulated (demo) call never rings a real clinic.
+      await changeAppointment(elder, a.appointment_id, { action: a.action, preferred: a.preferred, reason: a.reason, requestedBy: "elder", simulated: call.mode === "simulated" });
       return { ok: true, say: a.action === "cancel" ? "Tell her you'll call the clinic to cancel it and let her family know." : "Tell her you'll call the clinic to move it and tell her the new time once they confirm." };
     },
   },

@@ -177,6 +177,7 @@ async function onTranscript(p: PostCallPayload): Promise<void> {
   emit("call.ended", elder.familyId, { callId: call.callId, status: "completed", durationSec: call.durationSec }, elder.elderId);
   // Her people: who she mentioned, for the "Her people" map and the loneliness trend.
   await (await import("./people")).updatePeopleFromCall(elder, call, turns).catch((err) => console.warn("[people]", (err as Error).message));
+  await (await import("./repeats")).checkRepeats(elder, call, turns).catch((err) => console.warn("[repeats]", (err as Error).message));
   // Safety net for her health: a fall, chest pain or fainting she mentioned always reaches the family on Telegram.
   await (await import("./careplus")).catchMissedDanger(elder, call, turns).catch((err) => console.warn("[danger net]", (err as Error).message));
   // Safety net: anything she asked for that no tool handled (electrician, "tell Ravi at 3:15") is set up now.

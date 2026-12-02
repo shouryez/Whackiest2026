@@ -18,6 +18,7 @@ import { CALL_STYLES, styleGuide, styleOf } from "./callStyle";
 import { watchNote } from "./watch";
 import { peopleNote } from "./people";
 import { schemeNote } from "./schemes";
+import { radarNote } from "./scamRadar";
 import { appointmentNote } from "./clinic";
 
 /**
@@ -136,6 +137,7 @@ export async function buildContext(
     watch_note: reason === "daily" || reason === "checkin" ? await watchNote(elder).catch(() => "none") : "none",
     people_note: reason === "daily" || reason === "checkin" ? await peopleNote(elder).catch(() => "none") : "none",
     scheme_note: reason === "daily" || reason === "checkin" ? schemeNote(elder, today) : "none",
+    scam_radar: reason === "daily" || reason === "checkin" ? await radarNote(elder).catch(() => "none") : "none",
     appointment_note: reason === "reminder" || reason === "quicktest" ? "none" : await appointmentNote(elder).catch(() => "none"),
     elder_phone: elder.phone,
     primary_name: primary?.name ?? "the family", primary_phone: primary?.phone ?? "",

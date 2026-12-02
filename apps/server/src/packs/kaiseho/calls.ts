@@ -75,6 +75,7 @@ export function startDailyTicker(): void {
         elder.status = "active"; elder.pausedUntil = undefined; await repo.putElder(elder);
       }
       if (elder.status !== "active") continue;
+      if (elder.admission?.active) continue; // in hospital: no daily calls until discharge
       const now = new Intl.DateTimeFormat("en-GB", { timeZone: elder.tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
       const dow = new Date(`${localDate(elder.tz)}T00:00:00Z`).getUTCDay();
       if (!elder.callDays.includes(dow) || !dueNow(now, elder.callTimeLocal)) continue;

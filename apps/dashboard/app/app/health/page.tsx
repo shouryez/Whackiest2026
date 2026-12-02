@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AmmaPortrait } from "@/components/AmmaPortrait";
-import { AppointmentsCard, PrescriptionCard } from "@/components/CareCards";
+import { AppointmentsCard, HospitalModeCard, PrescriptionCard } from "@/components/CareCards";
 import { HealthCard } from "@/components/HealthCard";
 import { HealthCardQR } from "@/components/Insight";
 import { MedicinesPanel } from "@/components/Panels";
@@ -246,7 +246,7 @@ export default function HealthPage() {
       <h2 className="pt-2 text-[1.25rem] font-medium tracking-[-0.03em]">Medicines &amp; appointments</h2>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7"><MedicinesPanel elderId={elderId} /></div>
-        <div className="lg:col-span-5"><AppointmentsCard elderId={elderId} name={n} /></div>
+        <div className="space-y-5 lg:col-span-5"><AppointmentsCard elderId={elderId} name={n} /><HospitalModeCard elderId={elderId} name={n} /></div>
       </div>
 
       {/* ---------- detailed readings ---------- */}

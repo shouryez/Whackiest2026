@@ -234,6 +234,8 @@ export const check_scam: AgentTool<typeof checkScamShape> = {
           ],
           buttons: [[{ text: "🚩 Report the number (Chakshu)", url: "https://sancharsaathi.gov.in/sfc/" }, { text: `☎️ I'll call ${elder.preferredName}`, callback_data: `called:${elder.elderId}` }]],
         });
+        // Community scam radar: pattern + city only, so other KaiseHo families nearby get a heads-up.
+        await (await import("../scamRadar")).recordSighting(elder, rules.pattern).catch(() => undefined);
       }
       return {
         verdict: rules.verdict,
