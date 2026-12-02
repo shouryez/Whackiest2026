@@ -63,7 +63,7 @@ export default function HouseholdPage() {
       {/* ---------- hisaab, in focus ---------- */}
       <FocusShell open={focus === "hisaab" ? "hisaab" : null} onClose={close} icon={ReceiptIndianRupee} kicker={`Counted from ${n}'s calls`} title={`Hisaab · ${month}`}
         action={<Button size="sm" variant="secondary" icon={ArrowDown} onClick={() => openSection("hisaab")}>Open the full hisaab</Button>}>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Fact label="This month" value={rupees(data?.hisaab.total ?? 0)} sub={`${lines.length} ${lines.length === 1 ? "person" : "people"} and services`} />
           <Fact label="Paid" value={<span className="text-forest">{rupees(paidSum)}</span>} sub={`${lines.filter((l) => l.paid).length} of ${lines.length} settled`} />
           <Fact label="Still to pay" value={<span className={cx(toPay > 0 && "text-saffron")}>{rupees(toPay)}</span>} sub={toPay > 0 ? "on pay day" : "all settled"} />
@@ -88,7 +88,7 @@ export default function HouseholdPage() {
       {/* ---------- bills, in focus ---------- */}
       <FocusShell open={focus === "bills" ? "bills" : null} onClose={close} icon={FileText} kicker="Bills she or you sent in" title="Bills due"
         action={<Button size="sm" variant="secondary" icon={ArrowDown} onClick={() => openSection("bills")}>Open bills</Button>}>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Fact label="Due now" value={rupees(bills?.stats.dueTotal ?? 0)} sub={`${bills?.due.length ?? 0} bill${bills?.due.length === 1 ? "" : "s"}`} />
           <Fact label="Overdue" value={<span className={cx(bills?.due.some((b) => b.overdue) && "text-danger")}>{bills?.due.filter((b) => b.overdue).length ?? 0}</span>} sub="past the due date" />
           <Fact label="Paid this month" value={rupees(bills?.stats.paidThisMonth ?? 0)} />
@@ -109,7 +109,7 @@ export default function HouseholdPage() {
       {/* ---------- lab tests, in focus ---------- */}
       <FocusShell open={focus === "labs" ? "labs" : null} onClose={close} icon={FlaskConical} kicker="Booked by phone with her lab" title="Lab tests at home"
         action={<Button size="sm" variant="secondary" icon={ArrowDown} onClick={() => openSection("labs")}>Open lab tests</Button>}>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Fact label="Due, not booked" value={<span className={cx(labsDue.length > 0 && "text-danger")}>{labsDue.length}</span>} sub={labsDue.map((t) => t.name).join(", ") || "nothing due"} />
           <Fact label="Booked at home" value={labsBooked.length} sub={labsBooked.map((t) => t.name).join(", ") || "none booked"} />
         </div>
@@ -126,7 +126,7 @@ export default function HouseholdPage() {
       {/* ---------- fasting, in focus ---------- */}
       <FocusShell open={focus === "fast" ? "fast" : null} onClose={close} icon={CalendarDays} kicker={data?.diabetesMeds.length ? `She takes ${data.diabetesMeds.join(", ")}` : "No diabetes medicines"} title="Fasting days"
         action={<Button size="sm" variant="secondary" icon={ArrowDown} onClick={() => openSection("fasting")}>Open fasting plan</Button>}>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Fact label="Next fasting day" value={fast ? new Date(`${fast.date}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : "—"} sub={fast?.occasion ?? "none noted yet"} />
           <Fact label="Fasts coming up" value={data?.fasts.length ?? 0} sub={data?.fasts.map((f) => f.occasion ?? f.date).join(", ") || "—"} />
         </div>

@@ -125,7 +125,7 @@ export function HouseholdBoard({ elderId, n }: { elderId: string; n: string }) {
           </div>
 
           {/* the total, who it goes to, and what's left to pay */}
-          <div className="mt-6 grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <div>
               <p className="flex items-baseline gap-2 text-[2.8rem] leading-none font-light tracking-[-0.05em] tabular">{rupees(data.hisaab.total)}<span className="text-[13px] tracking-normal text-muted">{m === current ? "so far" : "for the month"}</span></p>
               {data.hisaab.total > 0 && (
