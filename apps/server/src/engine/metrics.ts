@@ -26,7 +26,7 @@ export function normalizePath(path: string): string {
 }
 
 export function sourceOf(path: string): Source {
-  if (path.startsWith("/monitor")) return "monitor";
+  if (path.startsWith("/monitor") || path === "/favicon.ico") return "monitor"; // the watcher itself and browser icon requests
   if (path.startsWith("/api/live/events") || path.startsWith("/api/live/stream")) return "background";
   if (path.startsWith("/api/")) return "website";
   if (path.startsWith("/mcp/agent")) return "voice agent";
