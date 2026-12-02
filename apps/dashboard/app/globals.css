@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./spring-haze.css"; /* The app theme: Spring Haze (misty white, sky blue, lime-yellow, film grain) */
 
 /* Dark mode follows data-theme on <html> (set before paint by the inline script in layout.tsx). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

@@ -53,7 +53,7 @@ export function SkyNav({ parent, onParent }: { parent?: Parent; onParent?: (p: P
           <ThemeToggle />
           <Link href="/app" className="sky-cta group flex h-10 items-center gap-2 rounded-full pr-1.5 pl-4 font-mono text-[11.5px] font-semibold tracking-[0.12em] uppercase">
             Open app
-            <span className="grid size-7 place-items-center rounded-full bg-[#14130f] text-white transition group-hover:rotate-45"><ArrowUpRight className="size-3.5" /></span>
+            <span className="grid size-7 place-items-center rounded-full bg-[#24486a] text-white transition group-hover:rotate-45"><ArrowUpRight className="size-3.5" /></span>
           </Link>
         </div>
       </nav>
@@ -259,9 +259,9 @@ const SCENES: Record<string, SceneDef> = {
 function SceneBubble({ who, name, text, sub, side, delay }: Line & { side: "l" | "r"; delay: number }) {
   const tone = {
     ai: "bg-raised text-ink border-sand",
-    amma: "bg-[#fff4e6] text-[#2a1a10] border-[#f3d7b4] dark:bg-[#33261b] dark:text-[#fbe9d6] dark:border-[#4a3626]",
+    amma: "bg-[#f3f6d6] text-[#2a3004] border-[#dfe6a8] dark:bg-[#2c3214] dark:text-[#eef3c8] dark:border-[#454e1e]",
     caller: "bg-danger-soft text-ink border-danger/30",
-    ravi: "bg-[#14130f] text-white border-transparent",
+    ravi: "bg-[#24486a] text-white border-transparent",
   }[who];
   return (
     <motion.div
@@ -337,9 +337,9 @@ export function SkyHero({ parent = "amma" }: { parent?: Parent }) {
             One call a day.<br /><span className="text-muted">Peace of mind for the family.</span>
           </motion.h1>
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }} className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/live" className="flex h-11 items-center rounded-full bg-[#14130f] px-5 font-mono text-[11.5px] font-semibold tracking-[0.14em] text-white uppercase transition hover:opacity-90 dark:bg-white dark:text-[#14130f]">View live demo</Link>
+            <Link href="/live" className="flex h-11 items-center rounded-full bg-[#24486a] px-5 font-mono text-[11.5px] font-semibold tracking-[0.14em] text-white uppercase transition hover:opacity-90 dark:bg-white dark:text-[#14130f]">View live demo</Link>
             <Link href="/app" className="sky-cta group flex h-11 items-center gap-2 rounded-full pr-1.5 pl-5 font-mono text-[11.5px] font-semibold tracking-[0.14em] uppercase">
-              Open the family app<span className="grid size-8 place-items-center rounded-full bg-[#14130f] text-white transition group-hover:rotate-45"><ArrowUpRight className="size-4" /></span>
+              Open the family app<span className="grid size-8 place-items-center rounded-full bg-[#24486a] text-white transition group-hover:rotate-45"><ArrowUpRight className="size-4" /></span>
             </Link>
           </motion.div>
         </div>

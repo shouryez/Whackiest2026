@@ -126,47 +126,89 @@ const KIND = {
   watch: { icon: TriangleAlert, label: "Keep an eye on it", sum: "to keep an eye on", head: "bg-[#fbefd6] text-[#8a5d0c] dark:bg-[#3a2e14] dark:text-[#f0c879]", dot: "bg-[#e2ae4f]", todo: "bg-[#fdf6e6] ring-[#e2ae4f]/45 dark:bg-[#2b2210]" },
   action: { icon: Lightbulb, label: "Do this", sum: "to do", head: "bg-[#d6ebf6] text-[#1f5f80] dark:bg-[#16303f] dark:text-[#8fcbe8]", dot: "bg-[#4a8fc4]", todo: "bg-[#ecf6fb] ring-[#4a8fc4]/35 dark:bg-[#132532]" },
 };
-export function InsightCards({ elderId, wide }: { elderId: string; wide?: boolean }) {
+// Ravi reads this in a spare minute, so it leads with ONE thing to do, then a short list he can open one at a time.
+// Order of importance: something to watch, then something to do, then a pattern, then good news.
+const RANK: Record<string, number> = { watch: 0, action: 1, pattern: 2, celebrate: 3 };
+export function InsightCards({ elderId }: { elderId: string; wide?: boolean }) {
   const { data, reload } = useApi<Cards>(`/elders/${elderId}/insights`);
   const [busy, setBusy] = useState(false);
-  const counts = (data?.cards ?? []).reduce<Record<string, number>>((m, c) => ({ ...m, [c.kind]: (m[c.kind] ?? 0) + 1 }), {});
+  const [why, setWhy] = useState(false);
+  const [open, setOpen] = useState<number | null>(null);
+  const [more, setMore] = useState(false);
+  const cards = (data?.cards ?? []).map((c, i) => ({ ...c, i })).sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9) || a.i - b.i);
+  const todo = cards.filter((c) => c.kind !== "celebrate");
+  const good = cards.filter((c) => c.kind === "celebrate");
+  const [first, ...rest] = todo.length ? todo : good;
+  const others = todo.length ? rest : [];
+  const shown = more ? others : others.slice(0, 2);
+  const F = first ? KIND[first.kind] ?? KIND.pattern : null;
   return (
     <Card crown className="pt-7">
       <CardHeader icon={Sparkles} tone="saffron" kicker={data?.source === "llm" ? "Written by Gemini from her numbers" : "From her numbers"} title="What to know, and what to do"
         action={<Button size="sm" variant="ghost" icon={busy ? Loader2 : RefreshCw} onClick={async () => { setBusy(true); try { await api(`/elders/${elderId}/insights?fresh=1`); reload(); } finally { setBusy(false); } }}>Refresh</Button>} />
-      {data && data.cards.length > 0 && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {(Object.keys(KIND) as (keyof typeof KIND)[]).filter((k) => counts[k]).map((k) => (
-            <span key={k} className={cx("inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-semibold", KIND[k].head)}>
-              <span className={cx("size-2 rounded-full", KIND[k].dot)} />{counts[k]} {KIND[k].sum}
-            </span>
-          ))}
+      {!data ? <Skeleton className="h-40" /> : !first ? <p className="text-sm text-muted">Nothing new yet. These appear after a few of her check-ins.</p> : (
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          {/* ---- the one thing to start with ---- */}
+          <div className={cx("flex flex-col rounded-[22px] p-5 ring-1 sm:p-6", F!.todo)}>
+            <p className={cx("inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold", F!.head)}>
+              {F && <F.icon className="size-3.5" />}{todo.length ? "Start with this" : F!.label}
+            </p>
+            <p className="mt-4 text-[12.5px] font-medium text-muted">{first.title}</p>
+            <p className="mt-1 text-[1.35rem] leading-snug font-semibold tracking-[-0.02em] sm:text-[1.5rem]">{first.suggestion}</p>
+            {why && <p className="mt-3 max-w-[60ch] text-[13.5px] leading-relaxed text-muted">{first.insight}</p>}
+            <button onClick={() => setWhy((v) => !v)} className="mt-4 inline-flex w-fit items-center gap-1 text-[12.5px] font-semibold text-saffron hover:underline">
+              {why ? "Hide why" : "Why this?"}<ArrowRight className={cx("size-3.5 transition", why && "rotate-90")} />
+            </button>
+          </div>
+
+          {/* ---- a short list, one line each; tap to read more ---- */}
+          <div className="flex flex-col">
+            {others.length > 0 && (
+              <>
+                <p className="mb-2 text-[12px] font-semibold text-muted">When you have a minute</p>
+                <ul className="space-y-2">
+                  {shown.map((c) => {
+                    const K = KIND[c.kind] ?? KIND.pattern;
+                    const isOpen = open === c.i;
+                    return (
+                      <li key={c.i} className="k-insight overflow-hidden rounded-[16px] border border-sand bg-paper">
+                        <button onClick={() => setOpen(isOpen ? null : c.i)} aria-expanded={isOpen} className="flex w-full items-start gap-3 px-3.5 py-3 text-left">
+                          <span className={cx("mt-1.5 size-2.5 shrink-0 rounded-full", K.dot)} aria-hidden />
+                          <span className="min-w-0 flex-1">
+                            <span className={cx("block text-[14px] leading-snug font-semibold", !isOpen && "line-clamp-1")}>{c.suggestion}</span>
+                            <span className="block text-[11.5px] text-muted">{K.label}</span>
+                          </span>
+                          <ArrowRight className={cx("mt-1 size-4 shrink-0 text-muted transition", isOpen && "rotate-90")} />
+                        </button>
+                        {isOpen && (
+                          <div className="border-t border-sand px-3.5 pt-2.5 pb-3.5 pl-9">
+                            <p className="text-[13px] font-semibold">{c.title}</p>
+                            <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{c.insight}</p>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {others.length > 2 && (
+                  <button onClick={() => setMore((v) => !v)} className="mt-2 w-fit text-[12.5px] font-semibold text-saffron hover:underline">
+                    {more ? "Show fewer" : `Show ${others.length - 2} more`}
+                  </button>
+                )}
+              </>
+            )}
+            {todo.length > 0 && good.length > 0 && (
+              <div className={cx("rounded-[16px] px-3.5 py-3", others.length ? "mt-auto pt-3" : "", KIND.celebrate.todo, "ring-1")}>
+                <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#23744e] dark:text-[#7fd6a8]"><PartyPopper className="size-3.5" />Going well</p>
+                <ul className="mt-1 space-y-0.5">
+                  {good.map((c) => <li key={c.i} className="k-insight text-[13px] leading-snug" title={c.insight}>{c.title}</li>)}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
       )}
-      {!data ? <Skeleton className="h-40" /> : (
-        <ol className={cx("grid gap-4", wide ? "md:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2")}>
-          {data.cards.map((c, i) => {
-            const K = KIND[c.kind] ?? KIND.pattern;
-            return (
-              <li key={i} className="k-insight group flex flex-col overflow-hidden rounded-[22px] border border-sand bg-paper transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]">
-                <div className={cx("flex items-center gap-2.5 px-4 py-3", K.head)}>
-                  <span className="grid size-8 place-items-center rounded-full bg-white/70 dark:bg-white/10"><K.icon className="size-4" /></span>
-                  <span className="text-[13px] font-semibold">{K.label}</span>
-                </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <h3 className="text-[1.08rem] leading-snug font-semibold">{c.title}</h3>
-                  <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-relaxed text-muted">{c.insight}</p>
-                  <div className={cx("mt-auto rounded-[16px] p-3 ring-1", K.todo)}>
-                    <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-muted uppercase"><ArrowRight className="size-3.5" />What to do</p>
-                    <p className="mt-1 text-[14px] leading-snug font-semibold">{c.suggestion}</p>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      <p className="mt-3 text-[11px] text-muted">Grounded only in her own numbers. Never a diagnosis; health items say “worth mentioning to her doctor”.</p>
+      <p className="mt-4 text-[11px] text-muted">Grounded only in her own numbers. Never a diagnosis; health items say “worth mentioning to her doctor”.</p>
     </Card>
   );
 }

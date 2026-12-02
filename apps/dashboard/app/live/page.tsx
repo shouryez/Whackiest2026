@@ -45,7 +45,7 @@ function FeedRow({ it, n }: { it: FeedItem; n: string }) {
     const agent = it.kind === "speech-agent";
     return (
       <div className={cx("animate-slide-in flex", agent ? "justify-start" : "justify-end")}>
-        <div className={cx("max-w-[78%] rounded-[16px] px-4 py-2.5 text-[15px] leading-snug", agent ? "rounded-bl-[5px] border border-sand bg-paper" : "rounded-br-[5px] bg-[#fff1e2] text-[#2a1a10] dark:bg-[#33261b] dark:text-[#fbe9d6]")}>
+        <div className={cx("max-w-[78%] rounded-[16px] px-4 py-2.5 text-[15px] leading-snug", agent ? "rounded-bl-[5px] border border-sand bg-paper" : "rounded-br-[5px] bg-[#f3f6d6] text-[#2a3004] dark:bg-[#2c3214] dark:text-[#eef3c8]")}>
           <p className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold opacity-65">{agent ? <><Bot className="size-3" />Saathi · KaiseHo AI</> : n}</p>
           <span className={cx(!agent && "font-serif text-[17px] italic")}>{it.text.replace(/^“|”$/g, "")}</span>
         </div>
