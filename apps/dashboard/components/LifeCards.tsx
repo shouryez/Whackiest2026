@@ -71,7 +71,7 @@ export function OccasionsCard({ elderId, name }: { elderId: string; name: string
       <CardHeader icon={Cake} tone="navy" kicker="Greetings and wishes she sends" title="Occasions"
         action={<Button size="sm" variant="secondary" icon={open ? X : Plus} onClick={() => setOpen(!open)}>{open ? "Close" : "Add"}</Button>} />
       {open && (
-        <form className="mb-4 grid gap-2 rounded-2xl bg-cream/70 p-3 ring-1 ring-sand sm:grid-cols-2" onSubmit={async (ev) => {
+        <form className="mb-4 grid grid-cols-1 gap-2 rounded-2xl bg-cream/70 p-3 ring-1 ring-sand sm:grid-cols-2" onSubmit={async (ev) => {
           ev.preventDefault(); setError(null);
           const mmdd = f.date.slice(5);
           const title = f.isElders ? `${name}'s ${f.kind}` : `${f.person}'s ${f.kind}`;

@@ -48,7 +48,7 @@ function AddService({ elderId, onDone }: { elderId: string; onDone: () => void }
   const [err, setErr] = useState<string | null>(null);
   const perUnit = kind === "milk" || kind === "newspaper";
   return (
-    <form className="mt-4 grid gap-2 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-sand sm:grid-cols-[auto_1fr_auto_auto]" onSubmit={async (e) => {
+    <form className="mt-4 grid grid-cols-1 gap-2 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-sand sm:grid-cols-[auto_1fr_auto_auto]" onSubmit={async (e) => {
       e.preventDefault(); setErr(null);
       try { await post(`/elders/${elderId}/home/services`, { kind, name: name || kind, ...(perUnit ? { rate: Number(amount), dailyQty: 1 } : { monthly: Number(amount), paidLeaves: 2 }) }); setName(""); setAmount(""); onDone(); }
       catch (x) { setErr((x as Error).message); }
@@ -71,14 +71,14 @@ export function HouseholdBoard({ elderId, n }: { elderId: string; n: string }) {
   const { bump } = useLive();
   const [plan, setPlan] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  if (!data) return <div className="grid gap-5 lg:grid-cols-12"><Skeleton className="h-80 lg:col-span-7" /><Skeleton className="h-80 lg:col-span-5" /></div>;
+  if (!data) return <div className="grid grid-cols-1 gap-5 lg:grid-cols-12"><Skeleton className="h-80 lg:col-span-7" /><Skeleton className="h-80 lg:col-span-5" /></div>;
   const m = data.hisaab.month;
   const current = new Date().toISOString().slice(0, 7);
   const due = data.labs.filter((t) => t.due && !t.booked);
   const act = async (fn: () => Promise<unknown>, note?: string) => { await fn(); if (note) setMsg(note); reload(); bump(); };
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader icon={Wallet} tone="saffron" kicker={`counted from ${n}'s calls · only absences are noted`} title={`Ghar ka hisaab · ${monthLabel(m)}`}
             action={<div className="inline-flex rounded-full bg-ink/[0.05] p-1 ring-1 ring-sand">{[current, prevMonth(current)].map((x) => <button key={x} onClick={() => setMonth(x === current ? undefined : x)} className={cx("rounded-full px-3 py-1 text-[12px] font-semibold", (month ?? current) === x ? "bg-paper shadow-sm ring-1 ring-sand" : "text-muted")}>{x === current ? "This month" : "Last month"}</button>)}</div>} />

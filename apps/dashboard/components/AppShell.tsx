@@ -99,7 +99,7 @@ function Sidebar({ onNavigate, mini = false, onToggle }: { onNavigate?: () => vo
   const path = usePathname();
   const { data: alerts } = useApi<Alert[]>("/alerts");
   const urgent = (alerts ?? []).filter((a) => a.status === "open" && (a.severity === "urgent" || a.severity === "emergency")).length;
-  const { elderId, elders, elder, setElderId } = useElder();
+  const { elderId, elders, elder, setElderId, p } = useElder();
   const { data: errands } = useApi<{ errands: { status: string }[] }>(`/elders/${elderId}/errands`);
   const { data: ov } = useApi<{ members?: { name: string; role: string }[]; elders: { elder: { elderId: string }; ring: "green" | "amber" | "red" | "grey"; liveCall: unknown }[] }>("/family/overview");
   const waiting = (errands?.errands ?? []).filter((e) => e.status === "awaiting_approval").length;
@@ -158,7 +158,7 @@ function Sidebar({ onNavigate, mini = false, onToggle }: { onNavigate?: () => vo
 
       {NAV.map((g) => (
         <div key={g.group} className={cx("mt-5", mini && "w-full")}>
-          {mini ? <span className="mx-auto mb-2 block h-px w-8 bg-white/15" /> : <p className="mb-1.5 px-3 font-mono text-[10px] tracking-[0.16em] text-[var(--k-side-muted)] uppercase opacity-80">{g.group}</p>}
+          {mini ? <span className="mx-auto mb-2 block h-px w-8 bg-white/15" /> : <p className="mb-1.5 px-3 font-mono text-[10px] tracking-[0.16em] text-[var(--k-side-muted)] uppercase opacity-80">{g.group === "Her day" ? `${p.Her} day` : g.group}</p>}
           {g.items.map(({ href, label, icon: Icon }) => {
             const active = href === "/app" ? path === "/app" : path.startsWith(href);
             const count = label === "Alerts & safety" ? urgent : label === "Errands" ? waiting : 0;

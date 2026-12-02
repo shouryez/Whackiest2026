@@ -70,7 +70,7 @@ export function PeopleMap({ elderId, n }: { elderId: string; n: string }) {
   return (
     <div className="space-y-5 pb-16">
       {/* ---------- headline: circle size + monthly trend ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section className={cx("k-hcard flex flex-col p-6 lg:col-span-7", c.status === "shrinking" && "ring-1 ring-danger/30")}>
           <p className="font-mono text-[10.5px] tracking-[0.16em] text-muted uppercase">{n}&apos;s people</p>
           <div className="mt-3 flex flex-wrap items-end gap-4">
@@ -98,7 +98,7 @@ export function PeopleMap({ elderId, n }: { elderId: string; n: string }) {
       </div>
 
       {/* ---------- map + person ---------- */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section className="k-hcard p-5 lg:col-span-7">
           <div className="relative mx-auto aspect-square w-full max-w-[560px]">
             {[24, 36, 46].map((r, i) => (

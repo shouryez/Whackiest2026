@@ -112,7 +112,7 @@ export function FocusPanel({ open, onClose, elderId, n, trend, highlight, family
         </div>
         <div className="mt-5"><MiniBars data={familyCalls.byDay.map((d) => d.count)} labels={familyCalls.byDay.map((d) => new Date(`${d.date}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short" }))} color={C.c2} height={170} /></div>
         {rota && (
-          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {rota.members.map((m) => (
               <li key={m.name} className="flex items-center justify-between rounded-[14px] border border-sand bg-paper-2 px-4 py-2.5 text-[13px]">
                 <span><b className="font-semibold">{m.name}</b> <span className="text-muted">· {m.relation}</span></span>

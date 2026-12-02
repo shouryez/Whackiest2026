@@ -26,11 +26,11 @@ export default function FamilyPage() {
         { label: "Family circle", value: members.length, foot: `${members.filter((m) => m.telegramLinked).length} on Telegram`, icon: Users, tone: "navy" },
       ]} />
       <NeedsBoard elderId={elderId} name={n} />
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section id="messages" className="scroll-mt-24 lg:col-span-7"><MessagesPanel elderId={elderId} name={n} /></section>
         <div className="space-y-5 lg:col-span-5"><RotaCard elderId={elderId} name={n} /><VoiceNoteCard elderId={elderId} name={n} /></div>
       </div>
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7"><ReadbackCard elderId={elderId} name={n} /></div>
         <div className="lg:col-span-5"><MembersCard name={n} /></div>
       </div>

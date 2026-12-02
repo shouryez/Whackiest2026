@@ -104,7 +104,7 @@ export function CallStyleCard({ elderId, name }: { elderId: string; name: string
   return (
     <Card>
       <CardHeader icon={Mic2} tone="navy" kicker={`${name} can change this by voice: “keep it short” or “let's chat”`} title="How Saathi talks to her" />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {(["clear", "warm"] as const).map((k) => {
           const st = STYLES[k];
           const on = cur === k;
@@ -225,7 +225,7 @@ export function NeedsBoard({ elderId, name }: { elderId: string; name: string })
     <Card>
       <CardHeader icon={ShoppingBasket} tone="saffron" kicker={`From ${name}'s calls · every sibling sees the same list`} title="The household list"
         action={data?.gas ? <Badge tone={data.gas.daysLeft <= 5 ? "danger" : "neutral"}><Glyph name="gas" inline /> Gas: {data.gas.daysLeft > 0 ? `~${data.gas.daysLeft} days left` : "due now"}</Badge> : undefined} />
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {cols.map((c) => (
           <div key={c.k} className="rounded-2xl bg-ink/[0.025] p-3 ring-1 ring-sand">
             <p className="k-label mb-2.5 flex items-center gap-2 text-muted"><span className={cx("size-1.5 rounded-full", c.tone)} />{c.title}<span className="ml-auto tabular">{c.items.length}</span></p>
@@ -305,7 +305,7 @@ export function MedicinesPanel({ elderId }: { elderId: string }) {
     <Card className="h-full">
       <CardHeader icon={Pill} tone="navy" kicker="Asked about by name in every call" title="Medicines" action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setShow(!show)}>Add</Button>} />
       {show && (
-        <div className="animate-slide-in mb-4 grid gap-2 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-sand sm:grid-cols-[1fr_120px]">
+        <div className="animate-slide-in mb-4 grid grid-cols-1 gap-2 rounded-2xl bg-ink/[0.03] p-3 ring-1 ring-sand sm:grid-cols-[1fr_120px]">
           <input placeholder="Name, e.g. Telmisartan" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-10 rounded-xl border border-sand-deep bg-transparent px-3 text-sm outline-none focus:border-saffron" />
           <input placeholder="Dose, e.g. 40 mg" value={form.dose} onChange={(e) => setForm({ ...form, dose: e.target.value })} className="h-10 rounded-xl border border-sand-deep bg-transparent px-3 text-sm outline-none focus:border-saffron" />
           <div className="flex flex-wrap gap-1.5 sm:col-span-2">
