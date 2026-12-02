@@ -30,6 +30,9 @@ export async function briefingCall(elder: Elder, alert: Alert, recipient: { name
         alert_type: alert.type, alert_summary: alert.body, alert_id: alert.alertId, family_id: elder.familyId,
         elder_address: recipient.relation === "neighbour" ? elder.address ?? "" : "",
         recommended_actions: extra.recommended_actions ?? "Please call her right now.",
+        // Her children can be put straight through to her from this call (warm transfer); the neighbour can't.
+        elder_id: elder.elderId,
+        elder_phone: recipient.relation !== "neighbour" && !isPlaceholderPhone(elder.phone) ? elder.phone : "none",
       },
     });
     return "calling";

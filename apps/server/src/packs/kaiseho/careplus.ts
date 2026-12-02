@@ -133,7 +133,21 @@ const RED_FLAG_WORDS: [RegExp, string][] = [
   [/vomit.*blood|blood.*(cough|stool|urine)|khoon/i, "bleeding"],
 ];
 
-export async function logSymptomCheck(elder: Elder, input: { symptom: string; onset?: string; face?: "normal" | "droop" | "unsure"; arms?: "normal" | "weak" | "unsure"; speech?: "normal" | "slurred" | "unsure"; extra_flags?: string[]; callId?: string }): Promise<{ check: HealthCheck; say: string }> {
+/** Common blood thinners in India (generic and brand names): a head knock on these needs a doctor today. */
+const BLOOD_THINNER = /warfarin|acitrom|acenocoumarol|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|clopidogrel|clopilet|clavix|plavix|deplatt|ticagrelor|brilinta|prasugrel|aspirin|ecosprin|heparin|enoxaparin/i;
+
+/** Which readings to ask for now: sugar for shaky/sweaty/dizzy/confused if she has a sugar meter or takes diabetes medicine; BP for dizziness/headache if she has a BP machine. */
+async function readingsToAsk(elder: Elder, text: string): Promise<string[]> {
+  const vitals = await getRepo().listVitals(elder.elderId, addDays(localDate(elder.tz), -90));
+  const has = (k: string) => vitals.some((v) => v.kind === k);
+  const out: string[] = [];
+  const diabetic = (await takesDiabetesMeds(elder)).length > 0;
+  if ((has("sugar") || diabetic) && /sweat|pasin|shak|kaanp|tremb|dizz|chakkar|giddy|confus|weak|kamzor|hungry|blurr|faint/i.test(text)) out.push("sugar");
+  if (has("bp") && /dizz|chakkar|giddy|headache|sar ?dard|blurr|nose ?bleed|heavy head|faint|palpit|dhadkan/i.test(text)) out.push("bp");
+  return out;
+}
+
+export async function logSymptomCheck(elder: Elder, input: { symptom: string; onset?: string; face?: "normal" | "droop" | "unsure"; arms?: "normal" | "weak" | "unsure"; speech?: "normal" | "slurred" | "unsure"; extra_flags?: string[]; fall_hit_head?: "yes" | "no" | "unsure"; fall_can_get_up?: "yes" | "no" | "unsure"; fall_minutes_on_floor?: number; callId?: string }): Promise<{ check: HealthCheck; say: string }> {
   const repo = getRepo();
   const text = redactPII(`${input.symptom} ${input.onset ?? ""}`);
   const flags = new Set<string>(input.extra_flags?.map((f) => f.slice(0, 60)) ?? []);
@@ -142,12 +156,35 @@ export async function logSymptomCheck(elder: Elder, input: { symptom: string; on
   if (input.arms === "weak") flags.add("arm weakness (stroke sign)");
   if (input.speech === "slurred") flags.add("slurred speech (stroke sign)");
   const stroke = [...flags].some((f) => f.includes("stroke sign"));
-  const emergencyFlags = [...flags].filter((f) => /stroke|chest|breathing|fainting|confusion|headache|one side|bleeding/.test(f));
+  const meds = (await repo.listMedications(elder.elderId)).filter((m) => m.active);
+  // A fall: the questions that decide how urgent it is. Blood thinners come from her own medicine list.
+  const fell = flags.has("a fall") || input.fall_hit_head !== undefined || input.fall_can_get_up !== undefined;
+  let fall: HealthCheck["fall"];
+  if (fell) {
+    flags.add("a fall");
+    const thinners = meds.filter((m) => BLOOD_THINNER.test(m.name)).map((m) => m.name);
+    fall = { hitHead: input.fall_hit_head, canGetUp: input.fall_can_get_up, minutesOnFloor: input.fall_minutes_on_floor, bloodThinners: thinners.length ? thinners : undefined };
+    if (input.fall_hit_head === "yes" && thinners.length) flags.add("head injury while on a blood thinner");
+    if (input.fall_can_get_up === "no") flags.add("can't get up after a fall");
+    if ((input.fall_minutes_on_floor ?? 0) >= 60) flags.add("long time on the floor after a fall");
+  }
+  const emergencyFlags = [...flags].filter((f) => /stroke|chest|breathing|fainting|confusion|headache|one side|bleeding|head injury|can't get up|on the floor/.test(f));
   const outcome: HealthCheck["outcome"] = emergencyFlags.length ? "emergency" : flags.size ? "doctor_soon" : /pain|dizz|chakkar|fever|bukhar|cough|khansi|weak|kamzor/i.test(text) ? "watch" : "fine";
+  // A new medicine in the last 14 days + a new symptom: worth the doctor knowing (never "it's a side effect").
+  const since = addDays(localDate(elder.tz), -14);
+  const newMedicines = outcome === "fine" ? [] : meds.filter((m) => m.startDate >= since).map((m) => `${m.name} ${m.dose} (since ${m.startDate})`);
+  // She has the machine and the symptom fits: ask for a reading now, while Sehat Didi is on the line.
+  const readingsAsked = outcome === "emergency" ? [] : await readingsToAsk(elder, text);
   const check: HealthCheck = {
     elderId: elder.elderId, checkId: newId("hck"), callId: input.callId, symptom: text.slice(0, 200), onset: input.onset?.slice(0, 60),
-    fast: { face: input.face, arms: input.arms, speech: input.speech }, redFlags: [...flags], outcome, createdAt: nowIso(),
+    fast: { face: input.face, arms: input.arms, speech: input.speech }, redFlags: [...flags], outcome,
+    fall, newMedicines: newMedicines.length ? newMedicines : undefined, readingsAsked: readingsAsked.length ? readingsAsked : undefined,
+    createdAt: nowIso(),
   };
+  const medLine = newMedicines.length ? ` She started ${newMedicines.join(", ")} recently: worth telling the doctor.` : "";
+  const readingSay = readingsAsked.length
+    ? ` Before you finish: she has a ${readingsAsked.map((r) => (r === "sugar" ? "sugar meter" : "BP machine")).join(" and a ")} at home. Ask her, sitting down and only if she feels able, to check her ${readingsAsked.map((r) => (r === "sugar" ? "sugar" : "BP")).join(" and ")} now and read it to you, then call log_vital and follow its "say". If she can't, that's fine.`
+    : "";
   await repo.putHealthCheck(check);
   // Sehat Didi says "I'll ask again tomorrow": make tomorrow's call actually ask (follow_ups in her context).
   if (outcome !== "fine") {
@@ -162,20 +199,42 @@ export async function logSymptomCheck(elder: Elder, input: { symptom: string; on
     }
   }
   emit("tool.called", elder.familyId, { tool: "health_check", label: `🩺 Sehat check: ${outcome.replace("_", " ")}${flags.size ? ` (${[...flags].join(", ")})` : ""}` }, elder.elderId);
+  const fallLine = fall ? [
+    fall.hitHead === "yes" ? "hit her head" : fall.hitHead === "no" ? "didn't hit her head" : undefined,
+    fall.canGetUp === "no" ? "can't get up" : fall.canGetUp === "yes" ? "could get up" : undefined,
+    fall.minutesOnFloor !== undefined ? `on the floor about ${fall.minutesOnFloor} min` : undefined,
+    fall.bloodThinners ? `takes ${fall.bloodThinners.join(", ")} (a blood thinner)` : undefined,
+  ].filter(Boolean).join(", ") : "";
   if (outcome === "emergency") {
     const { raiseEmergency } = await import("./emergency");
-    await raiseEmergency(elder, stroke ? "stroke_signs" : flags.has("chest pain or pressure") ? "chest_pain" : flags.has("trouble breathing") ? "breathing" : "other", `${input.symptom}. Red flags: ${emergencyFlags.join(", ")}`, input.callId);
-    return { check, say: `Stay calm and kind. Tell her help is coming: her family is being called right now${stroke ? " (possible stroke signs: every minute matters)" : ""}. Ask her to sit or lie down safely, unlock the door if she can, and not to eat or drink. If she's alone and worse, ask her to call 108. Then call connect_family with emergency=true.` };
+    const kind = stroke ? "stroke_signs" : flags.has("chest pain or pressure") ? "chest_pain" : flags.has("trouble breathing") ? "breathing" : fall && emergencyFlags.some((f) => /fall|head injury/.test(f)) ? "fall" : "other";
+    await raiseEmergency(elder, kind, `${input.symptom}. Red flags: ${emergencyFlags.join(", ")}${fallLine ? `. Fall: ${fallLine}` : ""}${medLine}`, input.callId);
+    const stay = fall && input.fall_can_get_up === "no" ? " Tell her NOT to try to get up: stay where she is, keep warm with a blanket or cushion if one is within reach, and keep the phone close." : "";
+    return { check, say: `Stay calm and kind. Tell her help is coming: her family is being called right now${stroke ? " (possible stroke signs: every minute matters)" : ""}. Ask her to sit or lie down safely, unlock the door if she can, and not to eat or drink.${stay} If she's alone and worse, ask her to call 108. Then call connect_family with emergency=true.` };
   }
   if (outcome === "doctor_soon") {
     // A fall at her age is always urgent for the family, even when she says she's fine.
-    const fell = flags.has("a fall");
-    await createAlert({ elder, severity: fell ? "urgent" : "watch", type: "health_change", title: fell ? `${elder.preferredName} had a fall` : `${elder.preferredName} should see a doctor soon`, body: `Sehat check: ${text.slice(0, 140)}. Flags: ${[...flags].join(", ")}.`, data: { checkId: check.checkId, callId: input.callId },
-      telegramLines: fell ? [`👉 Please call ${elder.preferredName} now to check she's okay.`] : [],
-      buttons: [[{ text: `📞 Book ${elder.clinics?.[0]?.doctor ?? "the doctor"}`, callback_data: `bk:${elder.elderId}` }, { text: `☎️ I'll call ${elder.preferredName}`, callback_data: `called:${elder.elderId}` }]] });
-    return { check, say: "Tell her calmly that her family will help her see the doctor soon, and ask if she'd like you to request an appointment (request_appointment after a yes)." };
+    const fellNow = flags.has("a fall");
+    await createAlert({
+      elder, severity: fellNow ? "urgent" : "watch", type: "health_change",
+      title: fellNow ? `${elder.preferredName} had a fall` : `${elder.preferredName} should see a doctor soon`,
+      body: `Sehat check: ${text.slice(0, 140)}. Flags: ${[...flags].join(", ")}.${fallLine ? ` Fall: ${fallLine}.` : ""}${medLine}`,
+      data: { checkId: check.checkId },
+      telegramLines: [
+        ...(fellNow ? [`👉 Please call ${elder.preferredName} now to check she's okay.`] : []),
+        ...(fall?.hitHead === "yes" ? ["⚠️ She hit her head: watch for vomiting, drowsiness, confusion or a bad headache over the next 24 hours. Any of these = hospital now (112)."] : []),
+        ...(newMedicines.length ? [`💊 New medicine in the last 2 weeks: ${newMedicines.join(", ")}. Mention it to the doctor.`] : []),
+      ],
+      buttons: [[{ text: `📞 Book ${elder.clinics?.[0]?.doctor ?? "the doctor"}`, callback_data: `bk:${elder.elderId}` }, { text: `☎️ I'll call ${elder.preferredName}`, callback_data: `called:${elder.elderId}` }]],
+    });
+    const headSay = fall?.hitHead === "yes" ? " Because she hit her head, tell her gently: if she vomits, feels very sleepy or confused, or the headache gets worse today, she must call 112 or her family at once." : "";
+    return { check, say: `Tell her calmly that her family will help her see the doctor soon, and ask if she'd like you to request an appointment (request_appointment after a yes).${headSay}${readingSay}` };
   }
-  return { check, say: outcome === "watch" ? "Note it kindly. Suggest rest and water; say you'll ask again tomorrow and tell the family." : "Glad she feels fine. Continue." };
+  if (outcome === "watch" && newMedicines.length) {
+    await createAlert({ elder, severity: "watch", type: "health_change", title: `${elder.preferredName} has a new symptom after a new medicine`,
+      body: `Sehat check: ${text.slice(0, 140)}.${medLine} KaiseHo never says it's a side effect; the doctor can tell.`, data: { checkId: check.checkId } });
+  }
+  return { check, say: (outcome === "watch" ? "Note it kindly. Suggest rest and water; say you'll ask again tomorrow and tell the family." : "Glad she feels fine. Continue.") + readingSay };
 }
 
 /**
@@ -220,6 +279,9 @@ export async function voiceCheck(elder: Elder, call: Call): Promise<{ flagged: b
 }
 
 export async function healthCheckNote(elder: Elder): Promise<string> {
+  // Her watch flagged something today (fast/slow heartbeat, barely moved): that comes first.
+  const watch = await (await import("./careWatch")).watchCheckNote(elder).catch(() => undefined);
+  if (watch) return watch;
   const { getAutomation } = await import("./automations");
   const a = await getAutomation(elder.familyId, "voice_watch");
   const flagged = a.marks[`voice:${elder.elderId}`];

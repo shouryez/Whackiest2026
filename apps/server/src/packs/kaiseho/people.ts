@@ -168,6 +168,25 @@ export async function peopleView(elder: Elder) {
   };
 }
 
+/**
+ * Saathi's people_note: one or two real people to ask about (a worry first, then someone she hasn't
+ * mentioned in a while), and, when her circle is shrinking, a gentle nudge to reconnect. "none" if
+ * she doesn't share memories or nobody stands out.
+ */
+export async function peopleNote(elder: Elder): Promise<string> {
+  const v = await peopleView(elder);
+  if (!v.shared || !v.people.length) return "none";
+  const bits: string[] = [];
+  const worry = v.people.find((p) => p.feeling === "worried" && p.daysSince <= 21);
+  if (worry) bits.push(`She was worried about ${worry.name}${worry.lastNote ? ` (${worry.lastNote})` : ""}: ask how ${worry.name} is now.`);
+  const quiet = v.people.filter((p) => p.daysSince >= 21 && p.daysSince <= 90 && p.mentions >= 2).sort((a, b) => b.mentions - a.mentions)[0];
+  if (quiet) bits.push(`She hasn't mentioned ${quiet.name}${quiet.relation ? ` (${quiet.relation})` : ""} in ${Math.round(quiet.daysSince / 7)} weeks${quiet.places.length ? `; they used to meet at the ${quiet.places[0]}` : ""}: ask warmly whether they've spoken lately.`);
+  if (v.circle.status === "shrinking") {
+    bits.push(`Her circle is smaller than last month (${v.circle.last30} people vs ${v.circle.prev30}). If she sounds lonely, gently suggest one small step: a call to a friend, a visit to the ${quiet?.places[0] ?? "temple or park"}, or a family call. If she likes an idea, offer set_reminder or message_family. Never lecture.`);
+  }
+  return bits.length ? bits.join(" ") : "none";
+}
+
 /** Lines for the family chatbot's briefing. */
 export async function peopleContextLines(elder: Elder): Promise<string[]> {
   const v = await peopleView(elder);

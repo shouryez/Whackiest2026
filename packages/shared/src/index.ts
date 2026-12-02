@@ -104,6 +104,8 @@ export interface Elder {
   clinics?: Clinic[];
   /** Pension life certificate (Jeevan Pramaan), due every November (plan.md P2-9). */
   pension?: PensionInfo;
+  /** Government schemes KaiseHo checks for (Ayushman Vay Vandana: free ₹5 lakh/year cover from age 70). */
+  schemes?: { vayVandana?: { status: "has_card" | "no_card" | "unsure" | "not_interested" | "other_scheme"; updatedAt: string; askedOn?: string; by?: string } };
   /** Emergency health card (QR for neighbours / paramedics). */
   allergies?: string[];
   bloodGroup?: string;
@@ -401,6 +403,12 @@ export interface Appointment {
   details?: { bookingRef?: string; arriveBy?: string; fee?: string; bring?: string; spokeWith?: string };
   requestedBy: string; // "elder" | "family:<memberId>"
   mode?: "live" | "simulated";
+  /** A change the clinic agent is calling about right now (status "calling"): cancel or move this booking. */
+  change?: { action: "cancel" | "reschedule"; preferred?: string; reason?: string; previousSlot?: string; previousSpoken?: string; requestedBy: string; at: string };
+  /** A ride to the visit, booked through her saved driver/auto (an errand). */
+  ride?: { errandId: string; pickup: string; vendorName: string };
+  /** What she told KaiseHo the day after the visit. */
+  visit?: { went: boolean; doctorSaid?: string; newMedicine?: boolean; medicineWords?: string; nextVisit?: string; at: string };
   createdAt: string;
   updatedAt: string;
 }
@@ -771,6 +779,12 @@ export interface HealthCheck {
   fast?: { face?: "normal" | "droop" | "unsure"; arms?: "normal" | "weak" | "unsure"; speech?: "normal" | "slurred" | "unsure" };
   redFlags: string[];
   outcome: "emergency" | "doctor_soon" | "watch" | "fine";
+  /** After a fall: what Sehat Didi asked (and which blood thinners she takes, from her medicine list). */
+  fall?: { hitHead?: "yes" | "no" | "unsure"; canGetUp?: "yes" | "no" | "unsure"; minutesOnFloor?: number; bloodThinners?: string[] };
+  /** Medicines started in the 14 days before this symptom: possible side effect, for the doctor. */
+  newMedicines?: string[];
+  /** Readings she was asked to take now (she has the machine): "sugar" | "bp". */
+  readingsAsked?: string[];
   createdAt: string;
 }
 

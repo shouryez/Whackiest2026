@@ -31,6 +31,9 @@ const symptomShape = {
   arms: z.enum(["normal", "weak", "unsure"]).optional().describe("Stroke check: can she raise both arms? weak = one drifts down or feels weak"),
   speech: z.enum(["normal", "slurred", "unsure"]).optional().describe("Stroke check: does her speech sound slurred or strange to her or to you"),
   extra_flags: z.array(z.string().max(60)).max(5).optional().describe("Other red flags you heard: chest pain, can't breathe, fainted, fell, confused"),
+  fall_hit_head: z.enum(["yes", "no", "unsure"]).optional().describe("After a fall: did she hit her head?"),
+  fall_can_get_up: z.enum(["yes", "no", "unsure"]).optional().describe("After a fall: can she get up (or did she get up) on her own?"),
+  fall_minutes_on_floor: z.number().int().min(0).max(1440).optional().describe("After a fall: roughly how many minutes she was on the floor"),
 };
 export const log_symptom_check: AgentTool<typeof symptomShape> = {
   description: "Sehat Didi's structured check. Call after asking about the symptom and, for any dizziness, weakness, confusion, speech or face change, the 3 stroke questions (smile, both arms up, repeat a sentence). Red flags raise an emergency automatically and ring the family. Follow the 'say' field exactly. Never diagnose.",
@@ -191,7 +194,102 @@ export const vendor_callback_update: AgentTool<typeof vendorShape> = {
   },
 };
 
-export const TEAM_AGENT_TOOLS = { log_symptom_check, connect_family, connect_shop, log_household, log_fast, vendor_callback_update };
+// ---------------- report_scam_loss (T3): she already shared money / OTP / details ----------------
+const scamLossShape = {
+  elder_id, call_id,
+  shared: z.array(z.enum(["money", "otp", "pin_password", "card_or_bank_number", "aadhaar_pan", "remote_app"])).min(1)
+    .describe("What she already gave the scammer: money (sent/paid), otp, pin_password, card_or_bank_number, aadhaar_pan, remote_app (installed an app they asked for)"),
+  amount_text: z.string().max(40).optional().describe("Roughly how much, in her words, e.g. '20,000 rupees'. Never account numbers."),
+  paid_by: z.enum(["upi", "bank_transfer", "card", "cash", "gift_card", "unknown"]).optional(),
+  when_text: z.string().max(40).optional().describe("When, e.g. 'about half an hour ago', 'yesterday'"),
+  story: z.string().max(300).optional().describe("Who they claimed to be and what they said, in her words"),
+};
+export const report_scam_loss: AgentTool<typeof scamLossShape> = {
+  description: "Chaukidar: she ALREADY sent money or shared an OTP/PIN/card/Aadhaar or installed an app for a suspicious caller. Call right away: the family gets the golden-hour checklist (1930, bank block, cybercrime.gov.in, report the number on Sanchar Saathi) and, if money went, a phone call. Never ask for or repeat any number.",
+  shape: scamLossShape,
+  spec: {
+    name: "report_scam_loss", tier: "T3", maxResultChars: 600,
+    label: (a) => `🛡️ Scam loss reported: ${a.shared.join(", ")}${a.amount_text ? ` (${a.amount_text})` : ""}`,
+    run: async (a, { elder }) => {
+      await ensureCall(elder.elderId, a.call_id);
+      const { reportScamLoss } = await import("../scamLoss");
+      const r = await reportScamLoss(elder, { ...a, callId: a.call_id });
+      return { ok: true, family_alerted: true, family_called: Boolean(r.briefing), say: r.say };
+    },
+  },
+};
+
+// ---------------- log_scheme_status (T1): "do you have the Ayushman card for seniors?" ----------------
+const schemeShape = {
+  elder_id, call_id,
+  status: z.enum(["has_card", "no_card", "unsure", "not_interested", "other_scheme"]).describe("Her answer about the Ayushman Vay Vandana card (other_scheme = she's on CGHS/ECHS/another government scheme)"),
+};
+export const log_scheme_status: AgentTool<typeof schemeShape> = {
+  description: "After asking (scheme_note) whether she has the Ayushman Vay Vandana card (free health cover for everyone 70+): save her answer. If she doesn't have it or isn't sure, the family gets the enrolment steps.",
+  shape: schemeShape,
+  spec: {
+    name: "log_scheme_status", tier: "T1",
+    label: (a) => `🏥 Vay Vandana card: ${a.status.replace("_", " ")}`,
+    run: async (a, { elder }) => {
+      await ensureCall(elder.elderId, a.call_id);
+      const { setVayVandana } = await import("../schemes");
+      await setVayVandana(elder, a.status, "elder");
+      return { ok: true, say: a.status === "no_card" || a.status === "unsure" ? "Tell her warmly that her family will help her get the card; it's free and needs no money from her. Never ask for her Aadhaar number." : "Thank her; that's noted." };
+    },
+  },
+};
+
+// ---------------- change_appointment (T2): "I can't go on Thursday" ----------------
+const changeApptShape = {
+  elder_id, call_id,
+  appointment_id: z.string().describe("appointment_id from appointment_note"),
+  action: z.enum(["cancel", "reschedule"]),
+  preferred: z.string().max(80).optional().describe("For reschedule: when she'd like it instead, in English, e.g. 'next Monday morning'"),
+  reason: z.string().max(120).optional().describe("Why, in her words, e.g. 'feeling better', 'no one to take me'"),
+  elder_consented: z.boolean().describe("true only after she said yes to cancelling or moving it"),
+};
+export const change_appointment: AgentTool<typeof changeApptShape> = {
+  description: "She wants to cancel or move a booked doctor's appointment (from appointment_note). Ask when suits her for a reschedule, confirm with her, then call this: KaiseHo calls the clinic and tells her the result in her next call.",
+  shape: changeApptShape,
+  spec: {
+    name: "change_appointment", tier: "T2",
+    label: (a) => `🏥 ${a.action === "cancel" ? "Cancel" : `Move to ${a.preferred ?? "another time"}`}: doctor's appointment`,
+    run: async (a, { elder }) => {
+      if (!a.elder_consented) throw new ToolRejected("she hasn't said yes", "confirm with her first, then retry with elder_consented=true");
+      await ensureCall(elder.elderId, a.call_id);
+      const { changeAppointment } = await import("../clinic");
+      await changeAppointment(elder, a.appointment_id, { action: a.action, preferred: a.preferred, reason: a.reason, requestedBy: "elder" });
+      return { ok: true, say: a.action === "cancel" ? "Tell her you'll call the clinic to cancel it and let her family know." : "Tell her you'll call the clinic to move it and tell her the new time once they confirm." };
+    },
+  },
+};
+
+// ---------------- after_visit (T1): "what did the doctor say?" ----------------
+const afterVisitShape = {
+  elder_id, call_id,
+  appointment_id: z.string().describe("appointment_id from appointment_note"),
+  went: z.boolean().describe("Did she go to the appointment?"),
+  doctor_said: z.string().max(300).optional().describe("What the doctor said, in her words (English)"),
+  new_medicine: z.boolean().optional().describe("Did the doctor start, stop or change any medicine?"),
+  medicine_words: z.string().max(160).optional().describe("Which medicine changed, as she said it (never a dose instruction from you)"),
+  next_visit: z.string().max(60).optional().describe("When the doctor wants to see her again, if she knows"),
+};
+export const after_visit: AgentTool<typeof afterVisitShape> = {
+  description: "The day after a doctor's appointment (appointment_note): ask how it went, what the doctor said, and whether any medicine changed. KaiseHo never changes her medicine list from this; the family confirms from the prescription.",
+  shape: afterVisitShape,
+  spec: {
+    name: "after_visit", tier: "T1",
+    label: (a) => `🩺 After the visit: ${a.went ? (a.new_medicine ? "new/changed medicine" : "went") : "didn't go"}`,
+    run: async (a, { elder }) => {
+      await ensureCall(elder.elderId, a.call_id);
+      const { recordVisit } = await import("../clinic");
+      await recordVisit(elder, a.appointment_id, { went: a.went, doctorSaid: a.doctor_said, newMedicine: a.new_medicine, medicineWords: a.medicine_words, nextVisit: a.next_visit });
+      return { ok: true, say: a.new_medicine ? "Tell her: her family will look at the prescription and update her medicine list, and until then she should follow what the doctor wrote. Never tell her how to take it yourself." : a.went ? "Thank her and say you've told the family." : "Ask gently if she'd like you to book another time (change_appointment reschedule)." };
+    },
+  },
+};
+
+export const TEAM_AGENT_TOOLS = { log_symptom_check, connect_family, connect_shop, log_household, log_fast, vendor_callback_update, report_scam_loss, log_scheme_status, change_appointment, after_visit };
 
 // ---------------------------------------------------------------- family door
 

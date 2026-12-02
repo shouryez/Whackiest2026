@@ -32,6 +32,23 @@ async function ensureCall(elderId: string, callId: string) {
 }
 
 // ---------------- log_medication (T1) ----------------
+/** Minutes since local midnight. */
+function minuteNow(tz: string, at = new Date()): number {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at).split(":").map(Number);
+  return h * 60 + m;
+}
+const pad = (n: number) => String(n).padStart(2, "0");
+export const spokenHm = (hm: string) => { const [h, m] = hm.split(":").map(Number); return `${h % 12 || 12}${m ? `:${pad(m)}` : ""} ${h < 12 ? "in the morning" : h < 17 ? "in the afternoon" : h < 20 ? "in the evening" : "at night"}`; };
+/** When to offer a reminder for a dose not taken: the slot's usual time if it's still ahead, else ~45 min from now (rounded), never after 22:00. */
+export function reminderOffer(slot: string, hour: number, notDueYet: boolean, nowMin: number): string | undefined {
+  const SLOT_AT: Record<string, number> = { morning: 9 * 60, afternoon: 14 * 60, evening: 18 * 60 + 30, night: 21 * 60 };
+  let at = notDueYet && SLOT_AT[slot] > nowMin + 30 ? SLOT_AT[slot] : Math.ceil((nowMin + 45) / 15) * 15;
+  if (!notDueYet && hour >= 21) return undefined;
+  at = Math.min(at, 22 * 60);
+  if (at <= nowMin + 10) return undefined;
+  return `${pad(Math.floor(at / 60))}:${pad(at % 60)}`;
+}
+
 const logMedicationShape = {
   elder_id, call_id,
   med_id: z.string().optional().describe("From med_ids if known"),
@@ -80,6 +97,17 @@ export const log_medication: AgentTool<typeof logMedicationShape> = {
       }
       const due = meds.reduce((n, m) => n + m.slots.length, 0);
       const taken = (await repo.listMedLogs(elder.elderId, date)).filter((l) => l.date === date && l.status === "taken").length;
+      // Any other dose not taken yet: offer (never force) a reminder call at a sensible time today.
+      const offer = !followUp && a.status !== "taken" ? reminderOffer(a.slot, hour, notDueYet, minuteNow(elder.tz)) : undefined;
+      if (offer) {
+        const text = `your ${med ? `${med.name} ${med.dose}` : a.med_name}`;
+        if ((await upcomingReminders(elder)).some((r) => r.text === text)) return { ok: true, adherence_today: `${taken}/${due}` };
+        return {
+          ok: true, adherence_today: `${taken}/${due}`,
+          suggested_reminder_local_iso: `${date}T${offer}`,
+          say: `Ask kindly: "Shall I give you a quick reminder call at ${spokenHm(offer)} for ${med?.name ?? a.med_name}?" If she says yes, call set_reminder with text "${text}" and when_local_iso ${date}T${offer}. If no, just say okay.`,
+        };
+      }
       return { ok: true, adherence_today: `${taken}/${due}`, ...(followUp ? { follow_up: `I'll give her a quick reminder call ${followUp}. Tell her kindly.` } : {}) };
     },
   },
@@ -202,7 +230,9 @@ export const check_scam: AgentTool<typeof checkScamShape> = {
             `Pattern: ${rules.pattern.replace("_", " ")} (score ${rules.score})`,
             `✅ KaiseHo told her it's a scam: don't send money, don't share numbers, hang up.`,
             `👉 Please call her today. Cyber-fraud helpline: 1930`,
+            `🚩 Report the caller's number (from her call log) on Sanchar Saathi Chakshu so it gets blocked for others too.`,
           ],
+          buttons: [[{ text: "🚩 Report the number (Chakshu)", url: "https://sancharsaathi.gov.in/sfc/" }, { text: `☎️ I'll call ${elder.preferredName}`, callback_data: `called:${elder.elderId}` }]],
         });
       }
       return {

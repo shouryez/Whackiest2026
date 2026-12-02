@@ -27,6 +27,8 @@ import { SqliteRepo } from "./repo/sqliteRepo";
 import { watchApi, watchWebhook } from "./routes/watch";
 import { backupNow, startBackupJob } from "./engine/backup";
 import { metricsMiddleware } from "./engine/metrics";
+import { careApi } from "./routes/care";
+import { startCareWatch } from "./packs/kaiseho/careWatch";
 import { monitorRoutes } from "./routes/monitor";
 import { chatApi } from "./routes/chat";
 import { readAudio } from "./engine/tts";
@@ -187,6 +189,7 @@ app.use("/api/*", async (c, next) => (c.req.method === "OPTIONS" ? next() : fami
 app.route("/api", api);
 app.route("/api", watchApi);
 app.route("/api", chatApi);
+app.route("/api", careApi);
 
 app.notFound((c) => c.json({ error: "not found" }, 404));
 app.onError((err, c) => {
@@ -199,6 +202,7 @@ app.onError((err, c) => {
 if (env.DEMO_MODE && !(await repo.getFamily(DEMO.familyId))) await seedDemo();
 startPurgeJob();
 startBackupJob();
+startCareWatch();
 await initJobs();
 {
   // Re-arm reminder and callback calls saved before this restart (local timers live in memory).

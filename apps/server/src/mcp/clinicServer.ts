@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { runTool, ToolRejected, type ToolSpec } from "../control/tiers";
-import { confirmAppointment, reportNoSlot } from "../packs/kaiseho/clinic";
+import { confirmAppointment, confirmCancellation, reportNoSlot } from "../packs/kaiseho/clinic";
 import { getRepo } from "../repo";
 
 /**
@@ -48,6 +48,18 @@ const noSlot: ToolSpec<z.infer<z.ZodObject<typeof noSlotShape>>> = {
   },
 };
 
+const cancelShape = { ...base, spoke_with: z.string().max(40).optional().describe("Name of the person who cancelled it"), notes: z.string().max(200).optional() };
+const cancelled: ToolSpec<z.infer<z.ZodObject<typeof cancelShape>>> = {
+  name: "confirm_cancellation", tier: "T2",
+  label: () => "🏥 Clinic cancelled the appointment",
+  run: async (a, { elder }) => {
+    const appt = await callingAppointment(elder.elderId, a.appointment_id);
+    if (appt.change?.action !== "cancel") throw new ToolRejected("this call is not a cancellation", "use confirm_appointment for a new or moved slot");
+    await confirmCancellation(elder, a.appointment_id, [a.spoke_with ? `Cancelled with ${a.spoke_with}` : undefined, a.notes].filter(Boolean).join(" · ") || undefined);
+    return { ok: true };
+  },
+};
+
 function build(): McpServer {
   const server = new McpServer({ name: "kaiseho-clinic", version: "0.1.0" }, { instructions: "Tools for booking one clinic appointment on behalf of a patient. Use exactly one of them, once, before ending the call." });
   server.registerTool("confirm_appointment", { description: "The clinic agreed a slot: record it.", inputSchema: confirmShape },
@@ -56,6 +68,9 @@ function build(): McpServer {
   server.registerTool("report_no_slot", { description: "The clinic could not give a slot (or asked to call back): record why.", inputSchema: noSlotShape },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async (args: any) => runTool(noSlot as any, args, { actor: "clinic-agent" }));
+  server.registerTool("confirm_cancellation", { description: "The clinic cancelled the existing booking (only when call_purpose is cancel).", inputSchema: cancelShape },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async (args: any) => runTool(cancelled as any, args, { actor: "clinic-agent" }));
   return server;
 }
 
@@ -71,4 +86,4 @@ export async function handleClinicMcp(req: Request): Promise<Response> {
   }
 }
 
-export const CLINIC_TOOL_SPECS = { confirm_appointment: confirm, report_no_slot: noSlot };
+export const CLINIC_TOOL_SPECS = { confirm_appointment: confirm, report_no_slot: noSlot, confirm_cancellation: cancelled };

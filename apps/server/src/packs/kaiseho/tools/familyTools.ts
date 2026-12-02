@@ -146,6 +146,34 @@ export const FAMILY_TOOLS = {
       },
     },
   }),
+  change_appointment: t({
+    description: "Cancel or move one of her confirmed doctor appointments (appointment_id from get_appointments). KaiseHo calls the clinic; if they can't move it, the original booking stays.",
+    shape: { elder_id, appointment_id: z.string(), action: z.enum(["cancel", "reschedule"]), preferred: z.string().min(3).max(80).optional(), reason: z.string().max(120).optional() },
+    spec: {
+      name: "change_appointment", tier: "T2", label: (a) => `🏥 Family asked to ${a.action === "cancel" ? "cancel" : `move (${a.preferred ?? "?"})`} an appointment`,
+      run: async (a, { elder, actor }) => {
+        const { changeAppointment } = await import("../clinic");
+        const appt = await changeAppointment(elder, a.appointment_id, { action: a.action, preferred: a.preferred, reason: a.reason, requestedBy: actor });
+        return { ok: true, status: appt.status, note: `Calling ${appt.clinicName} now; the result comes here and on Telegram.` };
+      },
+    },
+  }),
+  book_ride: t({
+    description: "Book her saved auto/driver to take her to a confirmed doctor's appointment and back (pick-up 45 minutes before).",
+    shape: { elder_id, appointment_id: z.string() },
+    spec: {
+      name: "book_ride", tier: "T2", label: () => "🚗 Family booked a ride to the doctor",
+      run: async (a, { elder, actor }) => {
+        const { bookRide } = await import("../clinic");
+        return { ok: true, ...(await bookRide(elder, a.appointment_id, "the family", actor.startsWith("family:") ? actor : `family:${actor}`)) };
+      },
+    },
+  }),
+  get_scheme_status: t({
+    description: "Government schemes she may be entitled to: the Ayushman Vay Vandana card (free ₹5 lakh/year hospital cover for everyone 70+), whether she has it, and how to enrol.",
+    shape: { elder_id },
+    spec: { name: "get_scheme_status", tier: "T0", label: () => "🏥 Family checked Vay Vandana", run: async (_a, { elder }) => ({ vayVandana: (await import("../schemes")).vayVandanaStatus(elder) }) },
+  }),
   get_appointments: t({
     description: "Doctor appointments KaiseHo has booked or is booking.",
     shape: { elder_id },
