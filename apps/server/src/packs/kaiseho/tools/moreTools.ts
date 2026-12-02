@@ -18,7 +18,7 @@ import { relayWish } from "../occasions";
 import { logVital } from "../vitals";
 import { addNeeds } from "../needs";
 import { saveStory } from "../stories";
-import { createErrand, markDelivered } from "../errands";
+import { createErrand, markDelivered, rescheduleErrand } from "../errands";
 import { ensureCall, type AgentTool } from "./agentTools";
 
 /** Phase 1 agent tools (plan.md Section 10.1). */
@@ -449,7 +449,8 @@ const deliveredErrandShape = {
   elder_id, call_id,
   errand_id: z.string().describe("errand_id from errands_note"),
   arrived: z.boolean(),
-  note: z.string().max(160).optional().describe("What she said, e.g. 'not yet' or 'the strip says Glyciphage'"),
+  fixed: z.boolean().optional().describe("Repairs only: is it working properly now?"),
+  note: z.string().max(160).optional().describe("What she said, e.g. 'not yet' or 'the strip says Glyciphage' or 'the fan still makes noise'"),
 };
 export const confirm_errand_delivered: AgentTool<typeof deliveredErrandShape> = {
   description: "After asking whether a delivery or visit from errands_note happened: arrived=true marks it done; arrived=false with her words (not yet / something different came). A different medicine is flagged to the family at once.",
@@ -459,10 +460,31 @@ export const confirm_errand_delivered: AgentTool<typeof deliveredErrandShape> = 
     label: (a) => (a.arrived ? "📦 She confirmed the delivery arrived" : `📦 Not arrived: ${a.note ?? ""}`.trim()),
     run: async (a, { elder }) => {
       await ensureCall(elder.elderId, a.call_id);
-      const r = await markDelivered(elder, a.errand_id, "elder", a.arrived, a.note);
+      const r = await markDelivered(elder, a.errand_id, "elder", a.arrived, a.note, undefined, a.fixed);
+      if (r.notFixed) return { ok: true, say: "Tell her you're sorry it's still not right; you've told the family and asked them to OK a return visit." };
       if (a.arrived) return { ok: true, say: "Lovely, tell her it's noted." };
       if (r.alerted) return { ok: true, say: "Tell her not to take it until the family checks; you've told them now." };
       return { ok: true, say: r.followUp ? "Tell her KaiseHo will check with the shop today." : "Tell her it's still on its way." };
+    },
+  },
+};
+
+// ---------------- reschedule_errand (T1): "tell them to come tomorrow evening instead" ----------------
+const rescheduleShape = {
+  elder_id, call_id,
+  errand_id: z.string().describe("errand_id of the booking, from errands_note"),
+  new_time: z.string().min(3).max(80).describe("The time she wants, in her words translated to English, e.g. 'tomorrow evening after 5' or 'Saturday morning'"),
+};
+export const reschedule_errand: AgentTool<typeof rescheduleShape> = {
+  description: "She wants a booked delivery or visit (from errands_note) at a different time. Ask what time suits her, then call this: KaiseHo calls the shop to move it and she hears the new time in her next call.",
+  shape: rescheduleShape,
+  spec: {
+    name: "reschedule_errand", tier: "T1",
+    label: (a) => `🔁 Move the booking to ${a.new_time}`,
+    run: async (a, { elder }) => {
+      await ensureCall(elder.elderId, a.call_id);
+      await rescheduleErrand(elder, a.errand_id, a.new_time);
+      return { ok: true, say: "Tell her you'll ask the shop to come then instead, and you'll tell her the new time once they confirm." };
     },
   },
 };
@@ -472,6 +494,6 @@ export const PHASE1_TOOLS = {
   update_call_preferences, record_consent, raise_emergency, request_appointment,
   get_shared_with_family, keep_private, log_life_certificate, relay_wish,
   log_vital, add_need, save_life_story,
-  request_errand, confirm_errand_delivered, message_family,
+  request_errand, confirm_errand_delivered, reschedule_errand, message_family,
 };
 

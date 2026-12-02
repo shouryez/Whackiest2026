@@ -149,6 +149,18 @@ export async function logSymptomCheck(elder: Elder, input: { symptom: string; on
     fast: { face: input.face, arms: input.arms, speech: input.speech }, redFlags: [...flags], outcome, createdAt: nowIso(),
   };
   await repo.putHealthCheck(check);
+  // Sehat Didi says "I'll ask again tomorrow": make tomorrow's call actually ask (follow_ups in her context).
+  if (outcome !== "fine") {
+    const tomorrow = addDays(localDate(elder.tz), 1);
+    const open = (await repo.listMemories(elder.elderId)).find((m) => m.type === "health" && !m.followUpDone && m.followUpAfter === tomorrow && m.text.includes(check.symptom.slice(0, 40)));
+    if (!open) {
+      await repo.putMemory({
+        elderId: elder.elderId, memoryId: newId("mem"), type: "health", importance: 5, private: false,
+        text: `Health follow-up: on ${localDate(elder.tz)} she told Sehat Didi about "${check.symptom.slice(0, 120)}"${check.onset ? ` (since ${check.onset})` : ""}. Ask how it is today: better, the same or worse? If worse, or anything new, bring in Sehat Didi again.`,
+        followUpAfter: tomorrow, followUpDone: false, source: "tool", lastMentionedAt: nowIso(), createdAt: nowIso(),
+      });
+    }
+  }
   emit("tool.called", elder.familyId, { tool: "health_check", label: `🩺 Sehat check: ${outcome.replace("_", " ")}${flags.size ? ` (${[...flags].join(", ")})` : ""}` }, elder.elderId);
   if (outcome === "emergency") {
     const { raiseEmergency } = await import("./emergency");

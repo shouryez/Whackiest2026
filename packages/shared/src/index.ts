@@ -498,6 +498,16 @@ export interface Errand {
   priceFlag?: string;
   elderTold?: boolean;
   deliveredConfirmedBy?: "elder" | "family";
+  /** This errand moves an earlier booking (her "ask them to come tomorrow instead"): the earlier errand's id. */
+  reschedules?: string;
+  /** What she asked the new time to be, in her words ("tomorrow evening"). */
+  rescheduleWanted?: string;
+  /** How many times KaiseHo reminded the family to approve (0, 1 after 2 h, 2 after 6 h). */
+  approvalReminders?: number;
+  /** She asked for it, nobody approved in time: tell her kindly in her next call (then true). */
+  elderToldExpired?: boolean;
+  /** Repairs: what she said when asked "is it working now?". */
+  repairFixed?: boolean;
   /** The Telegram/dashboard cards for this errand, so every copy updates live. */
   alertIds?: string[];
   callMode?: "live" | "simulated";
