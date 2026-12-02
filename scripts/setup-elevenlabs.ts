@@ -163,6 +163,7 @@ const CALLER_PLACEHOLDERS = {
   last_call_summary: "Yesterday: slept well, took all medicines, mild knee pain.",
   weather_note: "Sunny, 31°C in Mysuru", reminder_text: "", privacy_note: "none", occasions: "none", pension_note: "none", today_topics: "What did she cook today?", vitals_note: "none", needs_update: "none", story_prompt: "none", voice_style: "CLEAR & QUICK (about 2 minutes). Respectful and efficient.", call_length: "about 2 minutes", errands_note: "none", advisory_note: "none", family_plans_note: "none", bills_note: "none",
   household_note: "none", fasting_note: "none", lab_note: "none", health_check_note: "none",
+  watch_note: "none", people_note: "none", scheme_note: "none", appointment_note: "none",
   elder_phone: "+910000000000", primary_name: "Ravi", primary_phone: "+910000000001", secondary_name: "Priya", secondary_phone: "+910000000002",
   neighbour_name: "Kamala aunty", neighbour_phone: "+910000000003", caller_name: "none", family_status: "none", vendor_note: "none",
   agent_team: "Sehat Didi (health), Chaukidar (scams), Munshi ji (bills, pension, errands)",
@@ -188,6 +189,14 @@ const ERRAND_TRANSFER = sys("transfer_to_number", {
   transfer_rules: [{
     condition: "handoff_name is not none AND the shop needs a person to decide something you can't: advance payment, a different brand, a price above the limit, directions, a choice between options.",
     provider_configs: [{ type: "twilio", config: { type: "twilio_warm_conference_transfer", transfer_destination: { type: "phone", destination: "{{handoff_phone}}" } } }],
+  }],
+});
+/** The briefing agent puts the son or daughter straight through to her, on the same call. */
+const BRIEFING_TRANSFER = sys("transfer_to_number", {
+  transfers: [],
+  transfer_rules: [{
+    condition: "elder_phone is not none AND the person you're briefing asks to talk to {{elder_preferred_name}} now (\"connect me\", \"put me through\", \"let me talk to her\").",
+    provider_configs: [{ type: "twilio", config: { type: "twilio_warm_conference_transfer", transfer_destination: { type: "phone", destination: "{{elder_phone}}" } } }],
   }],
 });
 const FIRST_MESSAGE: Record<string, string> = {
@@ -410,8 +419,8 @@ async function main() {
     agent: {
       first_message: "Hi {{recipient_name}}, this is KaiseHo, the AI check-in assistant for {{elder_preferred_name}}. I'm calling about something urgent.",
       language: "en",
-      prompt: { prompt: briefingPrompt, llm: LLM, mcp_server_ids: [familyMcp] },
-      dynamic_variables: { dynamic_variable_placeholders: { recipient_name: "Ravi", relation: "son", elder_preferred_name: "Amma", alert_type: "scam", alert_summary: "Amma reported a digital-arrest scam call. She has not sent money.", alert_id: "alr_test", family_id: "fam_lakshmi", elder_address: "", recommended_actions: "Please call her today." } },
+      prompt: { prompt: briefingPrompt, llm: LLM, mcp_server_ids: [familyMcp], built_in_tools: { end_call: sys("end_call"), transfer_to_number: BRIEFING_TRANSFER } },
+      dynamic_variables: { dynamic_variable_placeholders: { recipient_name: "Ravi", relation: "son", elder_preferred_name: "Amma", alert_type: "scam", alert_summary: "Amma reported a digital-arrest scam call. She has not sent money.", alert_id: "alr_test", family_id: "fam_lakshmi", elder_address: "", recommended_actions: "Please call her today.", elder_id: "eld_lakshmi", elder_phone: "none" } },
     },
     // ElevenLabs rule: English agents must use turbo/flash v2 (non-English agents use v2.5+).
     tts: { voice_id: voice, model_id: "eleven_flash_v2" },
@@ -428,7 +437,7 @@ async function main() {
       first_message: clinicFirst,
       language: "en",
       prompt: { prompt: clinicPrompt, llm: LLM, mcp_server_ids: [clinicMcp], built_in_tools: { end_call: sys("end_call"), language_detection: sys("language_detection") } },
-      dynamic_variables: { dynamic_variable_placeholders: { appointment_id: "appt_test", elder_id: "eld_lakshmi", patient_name: "Lakshmi", doctor: "Dr. Rao", clinic_name: "Rao Clinic, Mysuru", preferred_time: "Thursday morning", reason: "a follow-up visit", today_local: "Monday", suggested_slot: "2026-12-03T10:30", part_of_day: "morning" } },
+      dynamic_variables: { dynamic_variable_placeholders: { appointment_id: "appt_test", elder_id: "eld_lakshmi", patient_name: "Lakshmi", doctor: "Dr. Rao", clinic_name: "Rao Clinic, Mysuru", preferred_time: "Thursday morning", reason: "a follow-up visit", today_local: "Monday", suggested_slot: "2026-12-03T10:30", part_of_day: "morning", call_purpose: "book", existing_slot: "none", booking_ref: "none" } },
     },
     language_presets: Object.fromEntries(["hi", "kn"].map((l) => [l, { overrides: { agent: { first_message: clinicFirst, language: l } } }])),
     // Slightly lower stability = more natural intonation; a touch slower than default for a clear phone line.
