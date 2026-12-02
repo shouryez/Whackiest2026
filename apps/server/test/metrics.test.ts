@@ -23,6 +23,10 @@ describe("observability metrics", () => {
     expect(s.errorRate5m).toBeCloseTo(33.3, 1);
     expect(s.p95Ms5m!).toBeGreaterThanOrEqual(25);
     expect(s.activeUsers).toBe(3);
+    // 30 s later nobody is active "right now", but they still count for the last 5 minutes.
+    const later = snapshot({ now: Date.now() + 31_000 });
+    expect(later.activeUsers).toBe(0);
+    expect(later.active5m).toBe(3);
     expect(s.topRoutes[0]).toMatchObject({ route: "GET /api/elders/:id/status", count: 3 });
     expect(s.recent[0]).toMatchObject({ route: "/api/boom", status: 500 });
   });
