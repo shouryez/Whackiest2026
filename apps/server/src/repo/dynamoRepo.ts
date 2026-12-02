@@ -4,7 +4,8 @@ import {
   type QueryCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import type {
-  Alert, Audit, Call, CheckIn, Appointment, Consent, Digest, Elder, Family, FamilyCall, Medication, MedLog, Member, Memory, Message, Need, Nudge, Occasion, Reminder, Turn, Vital, Story, StoryAsk, GameResult, Vendor, Errand, Automation, DayAdvisory, Bill, FamilyPlan, FamilyBrief, Bridge, HouseholdService, ServiceLog, HisaabPayment, LabTest, FastDay, HealthCheck, WatchDay, Person,
+  Alert, Audit, Call, CheckIn, Appointment, Consent, Digest, Elder, Family, FamilyCall, Medication, MedLog, Member, Memory, Message, Need, Nudge, Occasion, Reminder, Turn, Vital, Story, StoryAsk, GameResult, Vendor, Errand, Automation, DayAdvisory, Bill, FamilyPlan, FamilyBrief, Bridge, HouseholdService, ServiceLog, HisaabPayment, LabTest, FastDay, HealthCheck, WatchDay, Person, Trace,
+ ScamSighting,
 } from "@kaiseho/shared";
 import { env } from "../env";
 import type { Repo } from "./index";
@@ -164,6 +165,11 @@ export class DynamoRepo implements Repo {
   async putWatchDay(w: WatchDay) { await this.put({ pk: `ELDER#${w.elderId}`, sk: `WATCH#${w.date}`, _t: "watch" }, w); }
   async getWatchDay(elderId: string, date: string) { return (await this.byPrefix<WatchDay>(`ELDER#${elderId}`, `WATCH#${date}`)).find((w) => w.date === date); }
   async listWatchDays(elderId: string, since?: string) { return (await this.byPrefix<WatchDay>(`ELDER#${elderId}`, "WATCH#")).filter((w) => !since || w.date >= since).sort((a, b) => a.date.localeCompare(b.date)); }
+  async putSighting(s: ScamSighting) { await this.put({ pk: "RADAR", sk: `SIGHT#${s.at}#${s.sightingId}`, _t: "sighting" }, s); }
+  async listSightings(sinceIso: string) { return (await this.byPrefix<ScamSighting>("RADAR", "SIGHT#")).filter((s) => s.at >= sinceIso).sort((a, b) => b.at.localeCompare(a.at)); }
+  async putTrace(t: Trace) { await this.put({ pk: `ELDER#${t.elderId}`, sk: `TRACE#${t.traceId}`, _t: "trace" }, t); }
+  async getTrace(elderId: string, traceId: string) { return (await this.byPrefix<Trace>(`ELDER#${elderId}`, `TRACE#${traceId}`)).find((t) => t.traceId === traceId); }
+  async listTraces(elderId: string) { return (await this.byPrefix<Trace>(`ELDER#${elderId}`, "TRACE#")).sort((a, b) => b.startedAt.localeCompare(a.startedAt)); }
   async putPerson(p: Person) { await this.put({ pk: `ELDER#${p.elderId}`, sk: `PERSON#${p.personId}`, _t: "person" }, p); }
   async listPeople(elderId: string) { return (await this.byPrefix<Person>(`ELDER#${elderId}`, "PERSON#")).sort((a, b) => b.lastMentioned.localeCompare(a.lastMentioned)); }
   async putNeed(n: Need) { await this.put({ pk: `ELDER#${n.elderId}`, sk: `NEED#${n.needId}`, _t: "need" }, n); }

@@ -169,6 +169,38 @@ export const FAMILY_TOOLS = {
       },
     },
   }),
+  get_suggestions: t({
+    description: "KaiseHo's suggestions: the next best things the family could do for her, mined from all her data (readings, medicine logs and stock, mood/pain/sleep trends, the people she mentions, her watch, appointments, errands, bills, pension, schemes, scam attempts). Each has the reason and, often, an action you can run with run_suggestion. Start here for 'what should we do for Amma?'.",
+    shape: { elder_id },
+    spec: { name: "get_suggestions", tier: "T0", label: (_a, r) => `💡 Family read ${(r.suggestions as unknown[] | undefined)?.length ?? 0} suggestions`, run: async (_a, { elder }) => ({ suggestions: await (await import("../suggestions")).suggestionsFor(elder) }) },
+  }),
+  run_suggestion: t({
+    description: "Do one of get_suggestions' actions (by its id), e.g. book the doctor, order a refill, set a reminder call. Runs through the same tool and approval rules as doing it directly. Ask the user before running anything that phones someone.",
+    shape: { elder_id, suggestion_id: z.string() },
+    spec: {
+      name: "run_suggestion", tier: "T2", label: (a, r) => `💡 Ran suggestion: ${String(r.label ?? a.suggestion_id)}`,
+      run: async (a, { elder, actor }) => (await import("../suggestions")).runSuggestion(elder, a.suggestion_id, actor),
+    },
+  }),
+  get_nearby_help: t({
+    description: "Nearest hospitals (emergency departments first) and pharmacies around her home, with distance, phone if listed, and a route link (OpenStreetMap).",
+    shape: { elder_id },
+    spec: { name: "get_nearby_help", tier: "T0", label: () => "🏥 Family checked nearby hospitals", run: async (_a, { elder }) => { const h = await (await import("../nearby")).nearbyHelp(elder); return h ? { ...h } : { note: "Her home location is not saved, or the map service is busy." }; } },
+  }),
+  set_hospital_mode: t({
+    description: "She has been admitted to hospital (start: daily calls pause, siblings get a bedside-shift card) or discharged (end: calls resume with a welcome-home check, and the family is asked for the discharge prescription).",
+    shape: { elder_id, action: z.enum(["start", "end"]), hospital: z.string().min(2).max(80).optional(), reason: z.string().max(120).optional() },
+    spec: {
+      name: "set_hospital_mode", tier: "T2", label: (a) => (a.action === "start" ? `🏥 Hospital mode on: ${a.hospital ?? ""}` : "🏠 Discharged: calls resume"),
+      run: async (a, { elder, actor }) => {
+        const m = await import("../admission");
+        const memberId = actor.replace(/^\w+:/, "");
+        const by = (await getRepo().listMembers(elder.familyId)).find((x) => x.memberId === memberId)?.name ?? "The family";
+        if (a.action === "start") { if (!a.hospital) throw new ToolRejected("which hospital?", "give the hospital name"); return { ok: true, admission: (await m.startAdmission(elder, { hospital: a.hospital, reason: a.reason, byName: by })).admission }; }
+        return { ok: true, admission: (await m.endAdmission(elder, by)).admission };
+      },
+    },
+  }),
   get_scheme_status: t({
     description: "Government schemes she may be entitled to: the Ayushman Vay Vandana card (free ₹5 lakh/year hospital cover for everyone 70+), whether she has it, and how to enrol.",
     shape: { elder_id },

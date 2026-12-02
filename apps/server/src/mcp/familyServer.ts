@@ -3,6 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { runTool } from "../control/tiers";
 import { getRepo } from "../repo";
 import { FAMILY_TOOLS } from "../packs/kaiseho/tools/familyTools";
+import { registerFamilyExtras } from "./familyExtras";
 
 /**
  * /mcp/family — the child's door (Claude or any MCP client). Same server, same control
@@ -18,6 +19,8 @@ function buildFamilyServer(who: FamilyPrincipal): McpServer {
         "KaiseHo family tools: check on an elderly parent who gets a short daily AI check-in call. " +
         "Use get_weekly_summary for 'how was she', get_conversation_starters for 'what should I talk about', " +
         "leave_message_for_elder to pass on a message, add_medication when a doctor adds a medicine. " +
+        "Start with get_suggestions for 'what should we do?', show_trends_chart for a chart, and the prompts (weekly_family_review, prepare_doctor_visit, plan_the_week). " +
+        "Start with get_suggestions for what to do next, show_trends_chart for a chart, and the prompts weekly_family_review, prepare_doctor_visit and plan_the_week. " +
         "The parent controls what is shared; private items are never returned.",
     },
   );
@@ -33,6 +36,7 @@ function buildFamilyServer(who: FamilyPrincipal): McpServer {
       },
     );
   }
+  registerFamilyExtras(server, who);
   return server;
 }
 

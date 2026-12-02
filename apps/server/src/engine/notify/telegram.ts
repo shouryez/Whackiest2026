@@ -4,7 +4,7 @@ import { env } from "../../env";
  * Telegram Bot API (plan.md Section 12.5): alerts with inline buttons, /start linking and
  * button callbacks arrive on /webhooks/telegram/<secret>.
  */
-export type InlineButton = { text: string; callback_data?: string; url?: string };
+export type InlineButton = { text: string; callback_data?: string; url?: string; web_app?: { url: string } };
 
 export function telegramEnabled(): boolean {
   return Boolean(env.TELEGRAM_BOT_TOKEN);
@@ -92,6 +92,11 @@ export async function sendTelegramAudio(chatId: string, mp3: Buffer, filename: s
 /** The bot deletes its own message (Telegram allows this for 48 h). Used for transcripts, which must not outlive 24 h. */
 export async function deleteTelegram(chatId: string, messageId: number): Promise<boolean> {
   return Boolean(await tg("deleteMessage", { chat_id: chatId, message_id: messageId }));
+}
+
+/** The bot's menu button opens the KaiseHo Mini App (inside Telegram). */
+export async function setTelegramMenuApp(url: string): Promise<boolean> {
+  return Boolean(await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "KaiseHo", web_app: { url } } }));
 }
 
 export async function answerCallback(callbackQueryId: string, text: string, showAlert = false): Promise<void> {

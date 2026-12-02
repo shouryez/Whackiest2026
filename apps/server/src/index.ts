@@ -6,7 +6,7 @@ import { z } from "zod";
 import { env } from "./env";
 import { elevenLabsReady } from "./engine/calls";
 import { llmEnabled } from "./engine/llm";
-import { setTelegramCommands, setTelegramWebhook, telegramEnabled } from "./engine/notify/telegram";
+import { setTelegramCommands, setTelegramWebhook, setTelegramMenuApp, telegramEnabled } from "./engine/notify/telegram";
 import { BOT_COMMANDS } from "./packs/kaiseho/telegramBot";
 import { handleElevenLabsWebhook } from "./engine/postcall";
 import { handleAgentMcp } from "./mcp/agentServer";
@@ -28,8 +28,12 @@ import { watchApi, watchWebhook } from "./routes/watch";
 import { backupNow, startBackupJob } from "./engine/backup";
 import { metricsMiddleware } from "./engine/metrics";
 import { careApi } from "./routes/care";
+import { xrayApi } from "./routes/xray";
 import { startCareWatch } from "./packs/kaiseho/careWatch";
+import { startTraceRecorder } from "./packs/kaiseho/traces";
+import { startCallTicker } from "./packs/kaiseho/callTicker";
 import { monitorRoutes } from "./routes/monitor";
+import { tgAppRoutes } from "./routes/tgapp";
 import { chatApi } from "./routes/chat";
 import { readAudio } from "./engine/tts";
 import { startDigestTicker } from "./packs/kaiseho/digest";
@@ -44,6 +48,7 @@ const app = new Hono();
 // Observability: time and count every request (Brownie Challenge 3). Must come before all routes.
 app.use("*", metricsMiddleware);
 app.route("/monitor", monitorRoutes);
+app.route("/tg/app", tgAppRoutes);
 const repo = getRepo();
 
 // ---------- auth ----------
@@ -154,7 +159,7 @@ app.post("/internal/test/schedule-call", internalAuth, async (c) => {
 });
 app.post("/internal/demo/seed", internalAuth, async (c) => { const backup = backupNow("before-reset"); await seedDemo({ resetEvents: true }); return c.json({ ok: true, backup }); });
 app.post("/internal/telegram/set-webhook", internalAuth, async (c) =>
-  c.json({ ok: await setTelegramWebhook(`${env.PUBLIC_BASE_URL}/webhooks/telegram/${env.TELEGRAM_WEBHOOK_SECRET}`), commands: await setTelegramCommands(BOT_COMMANDS) }));
+  c.json({ ok: await setTelegramWebhook(`${env.PUBLIC_BASE_URL}/webhooks/telegram/${env.TELEGRAM_WEBHOOK_SECRET}`), commands: await setTelegramCommands(BOT_COMMANDS), menuApp: await setTelegramMenuApp(`${env.PUBLIC_BASE_URL}/tg/app`) }));
 
 // ---------- media (digest MP3s; family token via ?token= so <audio> can play it) ----------
 app.get("/media/digests/:file", familyAuth, async (c) => {
@@ -190,6 +195,7 @@ app.route("/api", api);
 app.route("/api", watchApi);
 app.route("/api", chatApi);
 app.route("/api", careApi);
+app.route("/api", xrayApi);
 
 app.notFound((c) => c.json({ error: "not found" }, 404));
 app.onError((err, c) => {
@@ -203,6 +209,8 @@ if (env.DEMO_MODE && !(await repo.getFamily(DEMO.familyId))) await seedDemo();
 startPurgeJob();
 startBackupJob();
 startCareWatch();
+startTraceRecorder();
+startCallTicker();
 await initJobs();
 {
   // Re-arm reminder and callback calls saved before this restart (local timers live in memory).

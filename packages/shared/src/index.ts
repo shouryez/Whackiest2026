@@ -69,6 +69,8 @@ export interface Member {
   relation: "son" | "daughter" | "spouse" | "neighbour" | "grandchild" | "other";
   phone?: string;
   telegramChatId?: string;
+  /** Also send alerts on WhatsApp (Twilio sender; opted in with /whatsapp on). */
+  whatsapp?: boolean;
   /** grandchild: joins story calls only, never gets alerts. */
   role: "primary" | "secondary" | "neighbour" | "grandchild";
   alertLevels: Severity[];
@@ -105,6 +107,8 @@ export interface Elder {
   /** Pension life certificate (Jeevan Pramaan), due every November (plan.md P2-9). */
   pension?: PensionInfo;
   /** Government schemes KaiseHo checks for (Ayushman Vay Vandana: free ₹5 lakh/year cover from age 70). */
+  /** Hospital mode: daily calls pause, siblings share bedside shifts, discharge restarts calls with a check. */
+  admission?: { active: boolean; hospital: string; reason?: string; since: string; byName: string; shifts: Record<string, string>; alertId?: string; dischargedAt?: string };
   schemes?: { vayVandana?: { status: "has_card" | "no_card" | "unsure" | "not_interested" | "other_scheme"; updatedAt: string; askedOn?: string; by?: string } };
   /** Emergency health card (QR for neighbours / paramedics). */
   allergies?: string[];
@@ -252,6 +256,8 @@ export interface Call {
   inbound?: { kind: "elder" | "family" | "vendor" | "unknown"; who?: string; seconds?: number; /** What a child/shop/stranger said (never treated as her check-in). */ note?: string };
   /** Specialist agents that took over during the call (Sehat, Chaukidar, Munshi). */
   agents?: string[];
+  /** Memory-drift fingerprints: hashed 4-word shingles of her longer sentences (no text kept) + a short topic. */
+  fingerprints?: { topic: string; hashes: string[] }[];
   /** A family member joined this live call (Setu). */
   joinedBy?: string;
   /** Requests she made that the agent didn't act on, created after the call by the safety net. */
@@ -381,6 +387,10 @@ export interface Clinic {
   name: string;
   doctor: string;
   phone: string;
+  /** For ride links (Uber/Ola); found once from the name/address via OpenStreetMap if not given. */
+  address?: string;
+  lat?: number;
+  lon?: number;
 }
 
 export type AppointmentStatus = "requested" | "calling" | "confirmed" | "no_slot" | "failed" | "cancelled";
@@ -741,6 +751,22 @@ export interface PersonMention {
   feeling: "warm" | "neutral" | "worried" | "upset";
   note?: string;
 }
+/** Community scam radar: a scam pattern seen by one parent (no names, no numbers, no words she said). */
+export interface ScamSighting { sightingId: string; city: string; pattern: string; elderId: string; familyId: string; at: string }
+
+/** A recorded run of live events (one call, one emergency, or a demo) for the X-ray replay and the emergency timeline. */
+export interface TraceStep { t: number; type: string; label?: string; tool?: string; tier?: string; ms?: number; actor?: string; status?: string; to?: string; relation?: string; mode?: string; agents?: string[]; severity?: string; channel?: string; ok?: boolean }
+export interface Trace {
+  elderId: string;
+  familyId: string;
+  traceId: string;
+  kind: "call" | "emergency" | "demo";
+  title: string;
+  startedAt: string;
+  endedAt?: string;
+  steps: TraceStep[];
+}
+
 export interface Person {
   elderId: string;
   /** Stable slug of the name, e.g. "kamala-aunty". */
