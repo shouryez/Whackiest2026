@@ -13,6 +13,7 @@ import { NudgeCard, SummaryBlock } from "@/components/cards";
 import { Badge, Button, Card, CardHeader, Empty, HandNote, Segmented, Skeleton, cx } from "@/components/ui";
 import { post, type Overview, type TimelineCall, type TrendPoint, painLabel } from "@/lib/api";
 import { useElder } from "@/lib/elder";
+import { SuggestionsCard } from "@/components/Suggestions";
 import { clock, shortDay, timeAgo } from "@/lib/format";
 import { useApi, useLive } from "@/lib/live";
 
@@ -256,6 +257,8 @@ export default function OverviewPage() {
         </Card>
         <div className="lg:col-span-5"><NudgeCard nudge={e.nudge} starters={starters?.starters ?? []} elderId={e.elder.elderId} name={n} /></div>
       </div>
+
+      <SuggestionsCard elderId={elderId} n={n} />
 
       {/* ---------- everything else: one tap away, not on this page ---------- */}
       <section>

@@ -84,7 +84,8 @@ export function AppointmentsCard({ elderId, name }: { elderId: string; name: str
                         <Button size="sm" variant="ghost" onClick={() => setCancelling(null)}>Keep it</Button>
                       </>
                     ) : <Button size="sm" variant="ghost" icon={CalendarX2} disabled={busy} onClick={() => setCancelling(a.appointmentId)}>Cancel</Button>}
-                    {!a.ride && <Button size="sm" variant="ghost" icon={Car} disabled={busy} onClick={() => act(`/elders/${elderId}/appointments/${a.appointmentId}/ride`, undefined, "Ride requested: KaiseHo will call the driver.")}>Book ride</Button>}
+                    <RideLinks elderId={elderId} appointmentId={a.appointmentId} />
+                    {!a.ride && <Button size="sm" variant="ghost" icon={Car} disabled={busy} onClick={() => act(`/elders/${elderId}/appointments/${a.appointmentId}/ride`, undefined, "Ride requested: KaiseHo will call the driver.")}>Her auto</Button>}
                   </>
                 )}
               </div>
@@ -93,6 +94,20 @@ export function AppointmentsCard({ elderId, name }: { elderId: string; name: str
         ))}
       </ul>
     </Card>
+  );
+}
+
+/** One-tap Uber / Ola with her home and the clinic already filled in. */
+function RideLinks({ elderId, appointmentId }: { elderId: string; appointmentId: string }) {
+  const { data } = useApi<{ uber?: string; ola?: string; maps?: string; pickup?: string; error?: string }>(`/elders/${elderId}/appointments/${appointmentId}/ride-links`);
+  if (!data?.uber) return null;
+  const link = "inline-flex h-8 items-center gap-1.5 rounded-full bg-ink/[0.06] px-3 text-[12px] font-semibold hover:bg-ink/[0.1]";
+  return (
+    <>
+      <a className={link} href={data.uber} target="_blank" rel="noreferrer" title={`Pick-up around ${data.pickup}`}>🚕 Uber</a>
+      {data.ola && <a className={link} href={data.ola} target="_blank" rel="noreferrer">🚖 Ola</a>}
+      {data.maps && <a className={link} href={data.maps} target="_blank" rel="noreferrer">🗺️ Route</a>}
+    </>
   );
 }
 
@@ -172,6 +187,42 @@ export function PrescriptionCard({ elderId, onSaved }: { elderId: string; onSave
             <Button variant="ghost" onClick={() => { setState("idle"); setRows([]); }}>Cancel</Button>
           </div>
           <p className="mt-2 text-xs text-muted">KaiseHo never changes doses. If anything looks wrong, check with the doctor or pharmacist.</p>
+        </>
+      )}
+    </Card>
+  );
+}
+
+// ---------------- hospital mode ----------------
+interface Admission { active: boolean; hospital: string; reason?: string; since: string; shifts: Record<string, string>; dischargedAt?: string }
+export function HospitalModeCard({ elderId, name }: { elderId: string; name: string }) {
+  const { data, reload } = useApi<{ admission: Admission | null }>(`/elders/${elderId}/admission`);
+  const { bump } = useLive();
+  const [hospital, setHospital] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const a = data?.admission;
+  const act = async (body: unknown) => { setBusy(true); try { await post(`/elders/${elderId}/admission`, body); reload(); bump(); } finally { setBusy(false); } };
+  return (
+    <Card>
+      <CardHeader icon={Building2} tone={a?.active ? "danger" : "navy"} kicker={a?.active ? `Since ${a.since.slice(0, 10)}` : "If she's admitted"} title={a?.active ? `${name} is in ${a.hospital}` : "Hospital mode"} />
+      {a?.active ? (
+        <>
+          <p className="text-sm text-muted">Daily calls are paused{a.reason ? ` · ${a.reason}` : ""}. Bedside shifts (claimed on Telegram):</p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {Object.keys(a.shifts).length ? Object.entries(a.shifts).sort().map(([slot, who]) => <li key={slot}>{slot.replace(":", " · ")}: <b>{who}</b></li>) : <li className="text-muted">No shifts claimed yet.</li>}
+          </ul>
+          <Button className="mt-3" icon={busy ? Loader2 : Check} disabled={busy} onClick={() => act({ action: "end" })}>{name} is home (discharge)</Button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-muted">Pauses daily calls, gives your siblings a bedside-shift card on Telegram, and on discharge restarts calls with a welcome-home check.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input value={hospital} onChange={(e) => setHospital(e.target.value)} placeholder="Hospital, e.g. JSS Hospital" className="min-w-0 flex-1 rounded-xl border border-sand-deep bg-paper px-3 py-2 text-sm outline-none focus:border-saffron" />
+            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why (optional)" className="min-w-0 flex-1 rounded-xl border border-sand-deep bg-paper px-3 py-2 text-sm outline-none focus:border-saffron" />
+            <Button icon={busy ? Loader2 : Building2} disabled={busy || hospital.trim().length < 2} onClick={() => act({ action: "start", hospital, reason: reason || undefined })}>Turn on</Button>
+          </div>
+          {a?.dischargedAt && <p className="mt-2 text-xs text-muted">Last stay: {a.hospital}, home since {a.dischargedAt.slice(0, 10)}.</p>}
         </>
       )}
     </Card>

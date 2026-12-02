@@ -1,5 +1,7 @@
 "use client";
 import { Bell, Check, CheckCheck, HeartPulse, Info, MessageCircleHeart, PhoneOff, ShieldAlert, Siren } from "lucide-react";
+import { ScamRadarCard } from "@/components/ScamRadar";
+import { useElder } from "@/lib/elder";
 import { useState } from "react";
 import { Badge, Button, Card, CardHeader, Empty, PageTitle, Segmented, StatRow, cx } from "@/components/ui";
 import { post, type Alert } from "@/lib/api";
@@ -17,6 +19,7 @@ const ROUTES: [string, string, "neutral" | "saffron" | "danger"][] = [
 
 export default function AlertsPage() {
   const { data } = useApi<Alert[]>("/alerts");
+  const { elderId, n } = useElder();
   const { bump } = useLive();
   const [f, setF] = useState<(typeof FILTERS)[number][0]>("open");
   const all = data ?? [];
@@ -66,8 +69,9 @@ export default function AlertsPage() {
         </div>
 
         {/* how routing works */}
-        <div className="lg:col-span-4">
-          <Card className="lg:sticky lg:top-24">
+        <div className="space-y-4 lg:col-span-4">
+          <ScamRadarCard elderId={elderId} n={n} />
+          <Card>
             <CardHeader icon={ShieldAlert} tone="saffron" kicker="Routed by severity" title="Who hears what" />
             <ol className="space-y-3">
               {ROUTES.map(([s, d, t]) => (

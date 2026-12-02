@@ -1,7 +1,7 @@
 "use client";
 import {
   Bell, BookOpen, CalendarHeart, Command, PanelLeftClose, PanelLeftOpen, HeartPulse, LayoutGrid, Lock, Menu, MessageSquareText, Moon, PhoneCall,
-  PhoneOutgoing, Play, Plug, Radio, ScrollText, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, UserPlus, Users, Workflow, X, House, PhoneForwarded, HeartHandshake, Activity, type LucideIcon,
+  PhoneOutgoing, Play, Plug, Radio, ScrollText, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, UserPlus, Users, Workflow, X, House, PhoneForwarded, HeartHandshake, Activity, ScanEye, Siren, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { API } from "@/lib/api";
@@ -36,6 +36,8 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   ] },
   { group: "Behind the scenes", items: [
     { href: "/live", label: "Live Ops", icon: Radio, hint: "tool calls as they happen" },
+    { href: "/app/xray", label: "Call X-ray", icon: ScanEye, hint: "the whole pipeline, live or replayed" },
+    { href: "/app/emergencies", label: "Emergency timeline", icon: Siren, hint: "every second after an urgent alert" },
     { href: `${API}/monitor`, label: "Monitor", icon: Activity, hint: "live traffic, errors, latency" },
     { href: "/app/privacy", label: "Privacy & trust", icon: Lock },
     { href: "/app/audit", label: "Audit log", icon: ScrollText },
