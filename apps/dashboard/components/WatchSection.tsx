@@ -13,7 +13,7 @@ import { useApi } from "@/lib/live";
 interface WatchData { connected: boolean; lastSyncAt: string | null; days: WatchDaySummary[] }
 
 const SKY = "#8cc8e6", LIME = "#a9c22a";
-const STAGE = { deep: "#3d4bb0", rem: "#8f93ea", light: "#cdd0f7", awake: "#f0c24b" } as const;
+const STAGE = { deep: "#2d5573", rem: "#5f9fd0", light: "#bcdcf0", awake: "#d6e04a" } as const;
 const STEP_GOAL = 6000;
 
 function Big({ value, unit, className }: { value: ReactNode; unit?: ReactNode; className?: string }) {
@@ -96,7 +96,7 @@ function SleepCard({ days }: { days: WatchDaySummary[] }) {
         <div className="flex h-[52px] items-end gap-2">
           {week.map((d, i) => (
             <div key={d.date} className="flex flex-1 flex-col items-center gap-1" title={`${d.date}: ${hm(d.sleepMinutes)}`}>
-              <span className={cx("block w-full rounded-[6px]", i === week.length - 1 ? "bg-[#3d4bb0]" : "bg-[#8f93ea]/35")} style={{ height: `${Math.max(6, ((d.sleepMinutes ?? 0) / max) * 44)}px` }} />
+              <span className={cx("block w-full rounded-[6px]", i === week.length - 1 ? "bg-[#2d5573]" : "bg-[#5f9fd0]/35")} style={{ height: `${Math.max(6, ((d.sleepMinutes ?? 0) / max) * 44)}px` }} />
             </div>
           ))}
         </div>

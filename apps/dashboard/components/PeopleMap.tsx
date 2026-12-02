@@ -23,7 +23,7 @@ interface PeopleData {
 }
 
 const TONE = {
-  warm: { bubble: "bg-[#ffe7d1] text-[#8a3b0c] ring-[#f6b98a] dark:bg-[#4a2c18] dark:text-[#ffd3b0] dark:ring-[#8a4f26]", dot: "bg-[#f08a3e]", label: "Warm" },
+  warm: { bubble: "bg-[#fde3d8] text-[#8a3a1c] ring-[#f2b79f] dark:bg-[#43261c] dark:text-[#ffcdb8] dark:ring-[#7a4330]", dot: "bg-[var(--k-c4)]", label: "Warm" },
   neutral: { bubble: "bg-[#e6eef5] text-[#294560] ring-[#bdd0e0] dark:bg-[#22313f] dark:text-[#cfe0ef] dark:ring-[#3c5266]", dot: "bg-[#7f9db8]", label: "Neutral" },
   worried: { bubble: "bg-danger-soft text-danger ring-danger/40", dot: "bg-danger", label: "Worried about" },
 } as const;
@@ -89,7 +89,7 @@ export function PeopleMap({ elderId, n }: { elderId: string; n: string }) {
             {c.monthly.map((m, i) => (
               <div key={m.month} className="flex flex-1 flex-col items-center gap-1.5">
                 <span className="text-[12px] font-semibold tabular">{m.count}</span>
-                <span className={cx("block w-full rounded-[8px] transition-[height] duration-700", i === c.monthly.length - 1 ? "bg-ink/25" : c.status === "shrinking" && i === c.monthly.length - 2 ? "bg-danger/70" : "bg-[#f08a3e]")} style={{ height: `${Math.max(6, (m.count / max) * 92)}px` }} />
+                <span className={cx("block w-full rounded-[8px] transition-[height] duration-700", i === c.monthly.length - 1 ? "bg-ink/25" : c.status === "shrinking" && i === c.monthly.length - 2 ? "bg-danger/70" : "bg-[var(--k-c4)]")} style={{ height: `${Math.max(6, (m.count / max) * 92)}px` }} />
                 <span className="text-[11px] text-muted">{monthName(m.month)}{i === c.monthly.length - 1 ? " (so far)" : ""}</span>
               </div>
             ))}

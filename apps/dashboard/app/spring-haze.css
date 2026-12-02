@@ -1,0 +1,234 @@
+/* ================================================================ PREVIEW: "Spring Haze" palette (grainy sky blue, misty white, lime-yellow and sage)
+   Colour-only trial of a new theme. It's active only while <html data-palette="haze"> is set, which the
+   Overview page does (with an on/off pill). To remove it completely: delete this file, its @import in
+   globals.css, and the PalettePreview bits in app/app/page.tsx. Nothing else depends on it. */
+
+/* ---------- tokens (light) ---------- */
+:root[data-palette="haze"] .k-app {
+  --k-bg: #eef3f1;
+  --k-surface: #fbfdfc;
+  --k-surface-2: rgba(255, 255, 255, 0.6);
+  --k-raised: #ffffff;
+  --k-line: rgba(30, 60, 90, 0.1);
+  --k-line-strong: rgba(30, 60, 90, 0.2);
+  --k-ink: #142a3c;
+  --k-muted: #546a78;
+  --k-faint: #8a9ca6;
+  --k-inverse: #24486a;
+  --k-on-inverse: #f2f8fb;
+  --k-brand: #2f7fb8;
+  --k-brand-text: #1f6698;
+  --k-brand-soft: #dcebf6;
+  --k-on-brand: #ffffff;
+  --k-teal: #3a9a80;
+  --k-teal-soft: #dcf1ea;
+  --k-violet: #6a7a9a;
+  --k-violet-soft: #e6eaf2;
+  --k-rose: #c8553a;
+  --k-rose-soft: #fbe4dc;
+  --k-c1: #2f7fb8; --k-c2: #8a9a10; --k-c3: #4aa088; --k-c4: #d0603a; --k-c5: #3f9a5a; --k-grid: rgba(30, 60, 90, 0.08);
+  --k-glass-edge: rgba(255, 255, 255, 0.9);
+  --k-glow-1: rgba(143, 191, 224, 0.7);
+  --k-glow-2: rgba(224, 232, 90, 0.5);
+  --k-glow-3: rgba(214, 224, 74, 0.55);
+  --k-glow-4: rgba(150, 196, 225, 0.6);
+  --k-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 4px rgba(30, 60, 90, 0.05), 0 18px 36px -22px rgba(30, 60, 90, 0.34);
+  --k-shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 26px 48px -22px rgba(30, 60, 90, 0.45);
+  --k-side: radial-gradient(120% 35% at 50% 100%, rgba(214, 224, 74, 0.22), transparent 70%), linear-gradient(180deg, #3b6a8e 0%, #2f5a7a 55%, #264c68 100%);
+  --k-side-ink: #f2f8fb;
+  --k-side-muted: rgba(242, 248, 251, 0.68);
+  --k-banner: radial-gradient(35% 70% at 8% 30%, rgba(120, 178, 220, 0.95) 0%, transparent 72%), radial-gradient(35% 70% at 62% 85%, rgba(130, 185, 225, 0.85) 0%, transparent 72%), radial-gradient(32% 70% at 96% 28%, rgba(222, 232, 110, 0.85) 0%, transparent 72%), radial-gradient(30% 60% at 92% 110%, rgba(214, 224, 60, 0.95) 0%, transparent 72%), radial-gradient(30% 60% at 0% 100%, rgba(200, 220, 110, 0.7) 0%, transparent 72%), linear-gradient(160deg, #e3ecee 0%, #eef3f2 45%, #dfe9e6 100%);
+  --k-hcard-bg: #ffffff;
+  --k-ring-focus: rgba(47, 127, 184, 0.5);
+  --oc-brand-grad: linear-gradient(120deg, #2f7fb8 0%, #5aa8d8 50%, #2f7fb8 100%);
+  --oc-glow: rgba(60, 140, 200, 0.55);
+}
+
+/* ---------- tokens (dark) ---------- */
+:root[data-palette="haze"][data-theme="dark"] .k-app {
+  --k-bg: #0b1218;
+  --k-surface: #131d26;
+  --k-surface-2: rgba(240, 248, 252, 0.045);
+  --k-raised: #18242f;
+  --k-line: rgba(255, 255, 255, 0.08);
+  --k-line-strong: rgba(255, 255, 255, 0.15);
+  --k-ink: #edf4f7;
+  --k-muted: #a0b2bd;
+  --k-faint: #6c7f8a;
+  --k-inverse: #edf4f7;
+  --k-on-inverse: #131d26;
+  --k-brand: #7fbfe8;
+  --k-brand-text: #9fd0f0;
+  --k-brand-soft: #14283a;
+  --k-on-brand: #0b1e2c;
+  --k-teal: #7fd0b8;
+  --k-teal-soft: #13281f;
+  --k-violet: #b0bcd8;
+  --k-violet-soft: #1c2232;
+  --k-rose: #ff9a7a;
+  --k-rose-soft: #331a12;
+  --k-c1: #7fbfe8; --k-c2: #dce86a; --k-c3: #7fd0b8; --k-c4: #ff9a7a; --k-c5: #7fd08a; --k-grid: rgba(255, 255, 255, 0.07);
+  --k-glass-edge: rgba(255, 255, 255, 0.07);
+  --k-glow-1: rgba(60, 120, 170, 0.3);
+  --k-glow-2: rgba(150, 160, 30, 0.16);
+  --k-glow-3: rgba(130, 140, 20, 0.18);
+  --k-glow-4: rgba(60, 120, 170, 0.18);
+  --k-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 36px -20px rgba(0, 0, 0, 0.8);
+  --k-side: linear-gradient(180deg, #1c3448 0%, #172b3c 55%, #122230 100%);
+  --k-banner: radial-gradient(35% 70% at 8% 30%, rgba(60, 120, 170, 0.6) 0%, transparent 72%), radial-gradient(35% 70% at 62% 85%, rgba(60, 120, 170, 0.45) 0%, transparent 72%), radial-gradient(32% 70% at 96% 28%, rgba(150, 160, 40, 0.45) 0%, transparent 72%), radial-gradient(30% 60% at 92% 110%, rgba(170, 180, 30, 0.55) 0%, transparent 72%), linear-gradient(160deg, #1a2833 0%, #1e2e3a 50%, #1a2830 100%);
+  --k-hcard-bg: #131d26;
+  --oc-glow: rgba(127, 191, 232, 0.5);
+  --oc-brand-grad: linear-gradient(120deg, #7fbfe8 0%, #a8d8c8 50%, #7fbfe8 100%);
+}
+
+/* ---------- surfaces ---------- */
+:root[data-palette="haze"] .k-app .k-side { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 24px 50px -20px rgba(30, 60, 90, 0.5); }
+:root[data-palette="haze"] .k-app .k-side-item:hover { background: rgba(255, 255, 255, 0.09); transform: translateX(3px); }
+:root[data-palette="haze"] .k-app .k-side-item { transition: background 0.25s, color 0.25s, transform 0.25s; }
+:root[data-palette="haze"] .k-app .k-side-item.is-active {
+  color: #2a3004; background: linear-gradient(135deg, #f0f4b0, #e0e85a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 8px 18px -8px rgba(200, 210, 40, 0.6);
+}
+
+:root[data-palette="haze"] .k-app .k-banner {
+  background: var(--k-banner); background-size: 160% 160%; background-position: 0% 50%;
+  transition: background-position 1.2s ease, box-shadow 0.4s;
+  --k-surface: #f2f7f8; --k-surface-2: rgba(255, 255, 255, 0.45); --k-brand-text: #1f5f90; --k-ink: #13283a; --k-muted: rgba(19, 40, 58, 0.72); --k-faint: rgba(19, 40, 58, 0.52); --k-line: rgba(19, 40, 58, 0.12); color: #13283a; border-color: rgba(255, 255, 255, 0.6) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 26px 54px -24px rgba(40, 90, 130, 0.45);
+}
+:root[data-palette="haze"] .k-app .k-banner:hover { background-position: 100% 50%; }
+
+/* the four number tiles: aqua · pearl · periwinkle · deep sea */
+:root[data-palette="haze"] .k-app .stagger > :nth-child(4n + 1) > section.k-glass { background: linear-gradient(135deg, #d8eaf6 0%, #a9cfea 50%, #8fbfe0 100%); --k-ink: #12324a; --k-muted: #2f5068; --k-faint: #4a6a82; --k-line: rgba(18, 50, 74, 0.14); --k-c1: #1a5f90; }
+:root[data-palette="haze"] .k-app .stagger > :nth-child(4n + 2) > section.k-glass { background: linear-gradient(135deg, #ffffff 0%, #eef3f2 50%, #f8fbf0 100%); }
+:root[data-palette="haze"] .k-app .stagger > :nth-child(4n + 3) > section.k-glass { background: linear-gradient(135deg, #f2f6c4 0%, #e2ea76 50%, #d6e04a 100%); --k-ink: #2e3404; --k-muted: #4c5410; --k-faint: #646e1c; --k-line: rgba(46, 52, 4, 0.14); --k-c4: #a8401e; }
+:root[data-palette="haze"] .k-app .stagger > :nth-child(4n + 4) > section.k-glass { background: linear-gradient(135deg, #3b6a8e 0%, #2d5573 50%, #4a7a5e 100%); --k-ink: #f2f8fb; --k-muted: rgba(242, 248, 251, 0.76); --k-faint: rgba(242, 248, 251, 0.56); --k-line: rgba(255, 255, 255, 0.14); --k-c2: #e0e85a; }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > :nth-child(4n + 1) > section.k-glass { background: linear-gradient(135deg, #1c3a52 0%, #24506e 50%, #1a3a50 100%); --k-ink: #eaf4fb; --k-muted: #a8c6dc; --k-faint: #80a2ba; --k-line: rgba(255, 255, 255, 0.1); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > :nth-child(4n + 2) > section.k-glass { background: linear-gradient(135deg, #16212a 0%, #1b2832 50%, #16212a 100%); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > :nth-child(4n + 3) > section.k-glass { background: linear-gradient(135deg, #3a3e10 0%, #4c5214 50%, #3a3e10 100%); --k-ink: #f6f8d8; --k-muted: #d0d498; --k-faint: #a8ac70; --k-c4: #ffb08a; --k-line: rgba(255, 255, 255, 0.1); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > :nth-child(4n + 4) > section.k-glass { background: linear-gradient(135deg, #1f3a50 0%, #264a62 50%, #2a4a3e 100%); --k-c2: #dce86a; }
+
+/* gradient tiles drift when hovered; a light follows the pointer; tiles tilt (see PalettePreview) */
+:root[data-palette="haze"] .k-app .stagger > * > section.k-glass {
+  background-size: 180% 180%; background-position: 0% 0%;
+  transition: background-position 0.9s ease, box-shadow 0.35s, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-palette="haze"] .k-app .stagger > *:hover > section.k-glass { background-position: 100% 100%; box-shadow: 0 26px 44px -24px rgba(40, 90, 130, 0.5); }
+:root[data-palette="haze"] .k-app .k-focusable { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); transform-style: preserve-3d; }
+
+:root[data-palette="haze"] .k-app .k-spot::after {
+  z-index: 1; mix-blend-mode: soft-light;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.8), transparent 60%);
+}
+:root[data-palette="haze"] .k-app .k-banner.k-spot::after,
+:root[data-palette="haze"] .k-app .k-banner::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; border-radius: inherit;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.5), transparent 60%); }
+:root[data-palette="haze"] .k-app .k-banner:hover::after { opacity: 1; }
+
+/* cards lift a little; shortcut cards get a soft aqua edge */
+:root[data-palette="haze"] .k-app section.k-glass.k-spot { transition: transform 0.3s, box-shadow 0.3s; }
+:root[data-palette="haze"] .k-app .space-y-5 > .grid section.k-glass.k-spot:hover { transform: translateY(-3px); box-shadow: var(--k-shadow-lift); }
+:root[data-palette="haze"] .k-app .k-hcard { box-shadow: 0 1px 2px rgba(30, 60, 90, 0.05), 0 20px 40px -26px rgba(30, 60, 90, 0.36); transition: transform 0.3s, box-shadow 0.3s; }
+:root[data-palette="haze"] .k-app .k-hcard:hover { box-shadow: 0 0 0 1.5px rgba(214, 224, 74, 0.95), 0 26px 46px -24px rgba(30, 60, 90, 0.45); }
+
+/* brand buttons and pills: teal-to-sky gradient with a shine on hover */
+:root[data-palette="haze"] .k-app .bg-saffron {
+  background-image: var(--oc-brand-grad); background-size: 200% 100%; background-position: 0% 0;
+  color: var(--k-on-brand);
+  transition: background-position 0.6s ease, transform 0.25s, box-shadow 0.25s;
+}
+:root[data-palette="haze"] .k-app button.bg-saffron, :root[data-palette="haze"] .k-app a.bg-saffron { position: relative; overflow: hidden; }
+:root[data-palette="haze"] .k-app button.bg-saffron::before, :root[data-palette="haze"] .k-app a.bg-saffron::before {
+  content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.6), transparent); transform: skewX(-20deg); transition: left 0.6s;
+}
+:root[data-palette="haze"] .k-app button.bg-saffron:hover:not(:disabled), :root[data-palette="haze"] .k-app a.bg-saffron:hover {
+  background-position: 100% 0; transform: translateY(-2px); box-shadow: 0 12px 26px -10px var(--oc-glow);
+}
+:root[data-palette="haze"] .k-app button.bg-saffron:hover::before, :root[data-palette="haze"] .k-app a.bg-saffron:hover::before { left: 120%; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-palette="haze"] .k-app .k-focusable { transform: none !important; }
+}
+
+/* ---------- film grain (like the reference image) ---------- */
+:root[data-palette="haze"] .k-app { --hz-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+:root[data-palette="haze"] .k-app .k-app-bg::after { opacity: 0.55; mix-blend-mode: overlay; background-image: var(--hz-grain); background-size: 160px 160px; }
+:root[data-palette="haze"] .k-app .k-banner::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0.6; mix-blend-mode: overlay; background-image: var(--hz-grain); background-size: 160px 160px; }
+:root[data-palette="haze"] .k-app .k-side { background-image: var(--hz-grain), var(--k-side); background-size: 160px 160px, auto; background-blend-mode: overlay, normal; }
+
+:root[data-palette="haze"][data-theme="dark"] .k-app .k-banner {
+  --k-surface: #22323e; --k-surface-2: rgba(255, 255, 255, 0.07); --k-brand-text: #dce86a; --k-ink: #eef5f9; --k-muted: rgba(238, 245, 249, 0.76); --k-faint: rgba(238, 245, 249, 0.55); --k-line: rgba(255, 255, 255, 0.12); color: #eef5f9; border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* ================================================================ The gradient IS the page; everything else is tinted glass
+   (Background = the reference image; banner, cards and tiles are frosted glass in its colours, so it shows through.) */
+:root[data-palette="haze"] .k-app .k-app-bg { background: radial-gradient(38% 30% at 6% 24%, #8fbfe0 0%, transparent 72%), radial-gradient(42% 28% at 62% 58%, #94c3e2 0%, transparent 72%), radial-gradient(30% 24% at 100% 30%, #e2e98a 0%, transparent 72%), radial-gradient(32% 26% at 0% 52%, #d9e27a 0%, transparent 72%), radial-gradient(40% 30% at 82% 98%, #d6e03a 0%, transparent 72%), radial-gradient(36% 26% at 4% 96%, #a9cde6 0%, transparent 72%), radial-gradient(30% 22% at 70% 6%, #f6f8f4 0%, transparent 72%), linear-gradient(180deg, #e9f0ef 0%, #eef3f1 50%, #e6efe9 100%); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .k-app-bg { background: radial-gradient(38% 30% at 6% 24%, rgba(60, 120, 170, 0.45) 0%, transparent 72%), radial-gradient(42% 28% at 62% 58%, rgba(60, 120, 170, 0.35) 0%, transparent 72%), radial-gradient(30% 24% at 100% 30%, rgba(150, 160, 40, 0.3) 0%, transparent 72%), radial-gradient(40% 30% at 82% 98%, rgba(170, 180, 30, 0.42) 0%, transparent 72%), radial-gradient(32% 26% at 0% 52%, rgba(130, 140, 30, 0.25) 0%, transparent 72%), #0c1319; }
+
+/* sidebar: one grain tile, but the gradient layers stretch (they were tiling into 160px blocks) */
+:root[data-palette="haze"] .k-app .k-side {
+  background-image: var(--hz-grain), var(--k-side);
+  background-size: 160px 160px, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-blend-mode: overlay, normal, normal;
+}
+
+/* glass surfaces */
+:root[data-palette="haze"] .k-app {
+  --k-hcard-bg: rgba(255, 255, 255, 0.52);
+  --k-banner: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.34) 100%);
+}
+:root[data-palette="haze"][data-theme="dark"] .k-app {
+  --k-hcard-bg: rgba(16, 24, 20, 0.55);
+  --k-banner: linear-gradient(135deg, rgba(18, 28, 24, 0.66) 0%, rgba(18, 28, 24, 0.42) 100%);
+}
+:root[data-palette="haze"] .k-app .k-glass { background: rgba(255, 255, 255, 0.5); border-color: rgba(255, 255, 255, 0.7); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .k-glass { background: rgba(16, 24, 20, 0.55); border-color: rgba(255, 255, 255, 0.08); }
+:root[data-palette="haze"] .k-app .k-banner,
+:root[data-palette="haze"] .k-app .k-hcard { backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); }
+:root[data-palette="haze"] .k-app .k-hcard { border: 1px solid rgba(255, 255, 255, 0.7); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .k-hcard { border-color: rgba(255, 255, 255, 0.08); }
+
+/* the four number tiles: glass tinted with the gradient's colours */
+:root[data-palette="haze"] .k-app .stagger > :nth-child(4n + 1) > section.k-glass { background: linear-gradient(135deg, rgba(200, 225, 244, 0.78) 0%, rgba(143, 191, 224, 0.6) 100%); }
+:root[data-palette="haze"] .k-app .stagger > :nth-child(4n + 2) > section.k-glass { background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.46) 100%); }
+:root[data-palette="haze"] .k-app .stagger > :nth-child(4n + 3) > section.k-glass { background: linear-gradient(135deg, rgba(240, 244, 180, 0.78) 0%, rgba(214, 224, 74, 0.6) 100%); }
+:root[data-palette="haze"] .k-app .stagger > :nth-child(4n + 4) > section.k-glass { background: linear-gradient(135deg, rgba(59, 106, 142, 0.85) 0%, rgba(74, 122, 94, 0.78) 100%); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > :nth-child(4n + 1) > section.k-glass { background: linear-gradient(135deg, rgba(40, 80, 115, 0.62) 0%, rgba(30, 60, 90, 0.5) 100%); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > :nth-child(4n + 2) > section.k-glass { background: linear-gradient(135deg, rgba(20, 28, 36, 0.62) 0%, rgba(20, 28, 36, 0.45) 100%); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > :nth-child(4n + 3) > section.k-glass { background: linear-gradient(135deg, rgba(100, 108, 20, 0.6) 0%, rgba(75, 82, 15, 0.5) 100%); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > :nth-child(4n + 4) > section.k-glass { background: linear-gradient(135deg, rgba(36, 70, 96, 0.7) 0%, rgba(38, 72, 60, 0.6) 100%); }
+
+/* ================================================================ Spring Haze across every page
+   (number tiles on all pages, Health's sky + hero cards, Wellbeing's frames and area tiles, the landing page) */
+
+/* number tiles that sit straight in a .stagger row (StatRow on Household, Family, Life, Alerts, Line, Live Ops) */
+:root[data-palette="haze"] .k-app .stagger > section.k-glass { background-size: 180% 180%; transition: background-position 0.9s ease, box-shadow 0.35s, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+:root[data-palette="haze"] .k-app .stagger > section.k-glass:hover { background-position: 100% 100%; box-shadow: 0 26px 44px -24px rgba(40, 90, 130, 0.5); transform: translateY(-3px); }
+:root[data-palette="haze"] .k-app .stagger > section.k-glass:nth-child(4n + 1) { background: linear-gradient(135deg, rgba(200, 225, 244, 0.78) 0%, rgba(143, 191, 224, 0.6) 100%); --k-ink: #12324a; --k-muted: #2f5068; --k-faint: #4a6a82; --k-line: rgba(18, 50, 74, 0.14); }
+:root[data-palette="haze"] .k-app .stagger > section.k-glass:nth-child(4n + 2) { background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.46) 100%); }
+:root[data-palette="haze"] .k-app .stagger > section.k-glass:nth-child(4n + 3) { background: linear-gradient(135deg, rgba(240, 244, 180, 0.78) 0%, rgba(214, 224, 74, 0.6) 100%); --k-ink: #2e3404; --k-muted: #4c5410; --k-faint: #646e1c; --k-line: rgba(46, 52, 4, 0.14); }
+:root[data-palette="haze"] .k-app .stagger > section.k-glass:nth-child(4n + 4) { background: linear-gradient(135deg, rgba(59, 106, 142, 0.85) 0%, rgba(74, 122, 94, 0.78) 100%); --k-ink: #f2f8fb; --k-muted: rgba(242, 248, 251, 0.76); --k-faint: rgba(242, 248, 251, 0.56); --k-line: rgba(255, 255, 255, 0.14); --k-c2: #e0e85a; }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > section.k-glass:nth-child(4n + 1) { background: linear-gradient(135deg, rgba(40, 80, 115, 0.62) 0%, rgba(30, 60, 90, 0.5) 100%); --k-ink: #eaf4fb; --k-muted: #a8c6dc; --k-faint: #80a2ba; --k-line: rgba(255, 255, 255, 0.1); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > section.k-glass:nth-child(4n + 2) { background: linear-gradient(135deg, rgba(20, 28, 36, 0.62) 0%, rgba(20, 28, 36, 0.45) 100%); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > section.k-glass:nth-child(4n + 3) { background: linear-gradient(135deg, rgba(100, 108, 20, 0.6) 0%, rgba(75, 82, 15, 0.5) 100%); --k-ink: #f6f8d8; --k-muted: #d0d498; --k-faint: #a8ac70; --k-line: rgba(255, 255, 255, 0.1); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .stagger > section.k-glass:nth-child(4n + 4) { background: linear-gradient(135deg, rgba(36, 70, 96, 0.7) 0%, rgba(38, 72, 60, 0.6) 100%); --k-ink: #eef5f9; --k-muted: rgba(238, 245, 249, 0.76); --k-faint: rgba(238, 245, 249, 0.55); }
+
+/* Health: the sky card and the hero card */
+:root[data-palette="haze"] .k-app .k-hcard-sky { background: linear-gradient(160deg, rgba(190, 220, 242, 0.85) 0%, rgba(143, 191, 224, 0.7) 100%); color: #12324a; }
+:root[data-palette="haze"][data-theme="dark"] .k-app .k-hcard-sky { background: linear-gradient(160deg, rgba(40, 80, 115, 0.7) 0%, rgba(30, 60, 90, 0.6) 100%); color: #e4f2fa; }
+:root[data-palette="haze"] .k-app .k-hcard-hero { background: radial-gradient(60% 80% at 100% 100%, rgba(214, 224, 74, 0.35), transparent 70%), radial-gradient(60% 80% at 0% 0%, rgba(143, 191, 224, 0.4), transparent 70%), rgba(255, 255, 255, 0.55); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .k-hcard-hero { background: radial-gradient(60% 80% at 100% 100%, rgba(150, 160, 30, 0.22), transparent 70%), radial-gradient(60% 80% at 0% 0%, rgba(60, 120, 170, 0.3), transparent 70%), rgba(18, 28, 36, 0.6); }
+
+/* Wellbeing: frames, dotted panels and cards become frosted glass; area tiles tint toward haze */
+:root[data-palette="haze"] .k-app .k-frame,
+:root[data-palette="haze"] .k-app .k-wb .k-glass { backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); }
+:root[data-palette="haze"] .k-app .k-frame { box-shadow: 0 1px 2px rgba(30, 60, 90, 0.05), 0 22px 44px -26px rgba(30, 60, 90, 0.36); border: 1px solid rgba(255, 255, 255, 0.7); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .k-frame { border-color: rgba(255, 255, 255, 0.08); }
+:root[data-palette="haze"] .k-app .k-aurora { --k-au-base-1: rgba(255, 255, 255, 0.7); --k-au-base-2: rgba(232, 241, 246, 0.6); }
+:root[data-palette="haze"][data-theme="dark"] .k-app .k-aurora { --k-au-base-1: rgba(24, 36, 47, 0.7); --k-au-base-2: rgba(19, 29, 38, 0.6); }
+
+/* Landing page: the yellow call-to-action becomes haze lime-yellow; the hero's room keeps its own illustration colours */
+:root[data-palette="haze"] .k-app .sky-cta { background: linear-gradient(135deg, #eef3a0, #d6e04a); color: #2a3004; box-shadow: 0 10px 30px -12px rgba(190, 200, 40, 0.8); }
+:root[data-palette="haze"] .k-app .sky-cta:hover { background: linear-gradient(135deg, #f3f7b8, #e0e85a); }

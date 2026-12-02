@@ -124,7 +124,7 @@ function TwoDoors() {
             <p className="flex items-center gap-2 text-[12.5px] font-medium text-muted"><Phone className="size-3.5" />Amma&apos;s keypad phone · /mcp/agent</p>
             <div className="mt-4 space-y-2">
               <p className="w-fit max-w-[90%] rounded-[14px] rounded-bl-[4px] bg-paper-2 px-3.5 py-2 text-[14px]">Did you take your Metformin today?</p>
-              <p className="ml-auto w-fit max-w-[90%] rounded-[14px] rounded-br-[4px] bg-[#fff4e6] px-3.5 py-2 font-serif text-[17px] text-[#2a1a10] italic dark:bg-[#33261b] dark:text-[#fbe9d6]">हाँ, ले ली। Gas bhi khatam hai.</p>
+              <p className="ml-auto w-fit max-w-[90%] rounded-[14px] rounded-br-[4px] bg-[#f3f6d6] px-3.5 py-2 font-serif text-[17px] text-[#2a3004] italic dark:bg-[#2c3214] dark:text-[#eef3c8]">हाँ, ले ली। Gas bhi khatam hai.</p>
               <p className="flex flex-wrap gap-1.5 pt-1">{["log_medication", "log_wellbeing", "request_errand"].map((t) => <code key={t} className="rounded-[7px] bg-teal-soft px-2 py-0.5 font-mono text-[11.5px] text-teal">{t}</code>)}</p>
             </div>
           </div>

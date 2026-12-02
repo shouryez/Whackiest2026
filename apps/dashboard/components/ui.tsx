@@ -8,17 +8,17 @@ export function cx(...c: (string | false | null | undefined)[]) {
 }
 
 /** Solid card with a hairline border. Tones keep their old names so every page re-themes. */
-export function Card({ children, className, tone = "paper", crown, glow }: { children: ReactNode; className?: string; tone?: "paper" | "saffron" | "forest" | "danger" | "night"; crown?: boolean; glow?: boolean }) {
+export function Card({ children, className, tone = "paper", crown, glow, id }: { children: ReactNode; className?: string; tone?: "paper" | "saffron" | "forest" | "danger" | "night"; crown?: boolean; glow?: boolean; id?: string }) {
   const tones = {
     paper: "k-glass",
     saffron: "border-saffron/25 bg-[linear-gradient(180deg,var(--k-brand-soft),var(--k-surface)_65%)] shadow-[var(--shadow-card)]",
     // "forest" was the dark hero card: now an inverse ink card (dark in light mode, raised in dark mode).
-    forest: "border-transparent bg-[#1d1b18] text-[#f5f2ec] [--k-muted:#b3ada3] [--k-faint:#8a847b] [--k-line:#34302b] [--k-line-strong:#46413a] [--k-ink:#f5f2ec] [--k-surface:#25221f] [--k-surface-2:#2a2723] [--k-brand-text:#ff9a5f] dark:bg-[#24211e]",
+    forest: "border-transparent bg-[linear-gradient(135deg,#2f5a7a,#24465f)] text-[#f2f8fb] [--k-muted:#bccddb] [--k-faint:#90a7b9] [--k-line:#3c6181] [--k-line-strong:#4c7091] [--k-ink:#f2f8fb] [--k-surface:#2c4f6c] [--k-surface-2:#335775] [--k-brand-text:#e0e85a] dark:bg-[linear-gradient(135deg,#1f3a50,#172c3d)]",
     danger: "border-danger/30 bg-[linear-gradient(180deg,var(--k-danger-soft),var(--k-surface)_65%)] shadow-[var(--shadow-card)]",
-    night: "border-transparent bg-[#1d1b18] text-[#f5f2ec] [--k-muted:#b3ada3] [--k-line:#34302b] [--k-ink:#f5f2ec] dark:bg-[#24211e]",
+    night: "border-transparent bg-[linear-gradient(135deg,#2f5a7a,#24465f)] text-[#f2f8fb] [--k-muted:#bccddb] [--k-line:#3c6181] [--k-ink:#f2f8fb] dark:bg-[linear-gradient(135deg,#1f3a50,#172c3d)]",
   };
   return (
-    <section className={cx("k-spot relative overflow-hidden rounded-[24px] border p-5 sm:p-6", tones[tone], glow && "k-ring", className)}>
+    <section id={id} className={cx("k-spot relative overflow-hidden rounded-[24px] border p-5 sm:p-6", tones[tone], glow && "k-ring", className)}>
       {crown && <div className="absolute inset-x-0 top-0 h-[3px] bg-saffron" aria-hidden />}
       {children}
     </section>

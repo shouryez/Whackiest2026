@@ -106,19 +106,19 @@ function fromLive(e: { type: string; payload: Record<string, unknown> }): Ev {
 // ---------------------------------------------------------------- the picture
 
 const NODES: Record<NodeId, { x: number; y: number; title: string; sub: string; icon: typeof Phone; tone: string }> = {
-  phone: { x: 7, y: 50, title: "Her phone", sub: "any phone, no app", icon: Phone, tone: "#f08a3e" },
-  saathi: { x: 27, y: 22, title: "Saathi", sub: "daily caller", icon: User, tone: "#29a5a0" },
+  phone: { x: 7, y: 50, title: "Her phone", sub: "any phone, no app", icon: Phone, tone: "#8a9a10" },
+  saathi: { x: 27, y: 22, title: "Saathi", sub: "daily caller", icon: User, tone: "#4aa088" },
   sehat: { x: 27, y: 42, title: "Sehat Didi", sub: "health check", icon: HeartPulse, tone: "#e0566b" },
   chaukidar: { x: 27, y: 62, title: "Chaukidar", sub: "scam guard", icon: Shield, tone: "#7b61d9" },
   munshi: { x: 27, y: 82, title: "Munshi ji", sub: "bills & errands", icon: ListChecks, tone: "#c08a1e" },
-  mcp: { x: 48, y: 50, title: "MCP tool", sub: "/mcp/agent", icon: Brain, tone: "#3b82c4" },
+  mcp: { x: 48, y: 50, title: "MCP tool", sub: "/mcp/agent", icon: Brain, tone: "#2f7fb8" },
   gate: { x: 64, y: 50, title: "Policy gate", sub: "T0–T3 · approve", icon: ShieldCheck, tone: "#1f9d55" },
   db: { x: 84, y: 10, title: "Her record", sub: "SQLite · redacted", icon: Database, tone: "#64748b" },
   telegram: { x: 84, y: 26, title: "Telegram", sub: "Ravi & Priya", icon: Bell, tone: "#2aa1d8" },
   family: { x: 84, y: 42, title: "Family calls", sub: "briefing · connect", icon: Users, tone: "#e0566b" },
   shop: { x: 84, y: 58, title: "Errands agent", sub: "phones her shop", icon: Store, tone: "#c08a1e" },
-  clinic: { x: 84, y: 74, title: "Clinic agent", sub: "books / moves", icon: Building2, tone: "#3b82c4" },
-  reminder: { x: 84, y: 90, title: "Reminders", sub: "calls & messages", icon: PhoneCall, tone: "#29a5a0" },
+  clinic: { x: 84, y: 74, title: "Clinic agent", sub: "books / moves", icon: Building2, tone: "#2f7fb8" },
+  reminder: { x: 84, y: 90, title: "Reminders", sub: "calls & messages", icon: PhoneCall, tone: "#4aa088" },
 };
 const EDGES: [NodeId, NodeId][] = [
   ["phone", "saathi"], ["phone", "sehat"], ["phone", "chaukidar"], ["phone", "munshi"],
@@ -268,7 +268,7 @@ export function CallXray({ elderId, n }: { elderId: string; n: string }) {
           {/* speech bubbles */}
           <div className="mt-2 flex min-h-[64px] flex-col gap-1.5">
             {state.bubbles.slice(-2).map((b) => (
-              <p key={b.at} className={cx("max-w-[85%] rounded-2xl px-3 py-1.5 text-[12px]", b.who === "agent" ? "self-start bg-[#29a5a0]/15" : "self-end bg-[#f08a3e]/15")}>{b.who === "agent" ? "🗣️" : "👵"} {b.text}</p>
+              <p key={b.at} className={cx("max-w-[85%] rounded-2xl px-3 py-1.5 text-[12px]", b.who === "agent" ? "self-start bg-[#4aa088]/15" : "self-end bg-[#d6e04a]/25")}>{b.who === "agent" ? "🗣️" : "👵"} {b.text}</p>
             ))}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-2 text-[11.5px]">

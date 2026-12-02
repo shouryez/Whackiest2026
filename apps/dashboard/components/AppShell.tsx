@@ -1,4 +1,5 @@
 "use client";
+import { ThemeFx } from "./ThemeFx";
 import {
   Bell, BookOpen, CalendarHeart, Command, PanelLeftClose, PanelLeftOpen, HeartPulse, LayoutGrid, Lock, Menu, MessageSquareText, Moon, PhoneCall,
   PhoneOutgoing, Play, Plug, Radio, ScrollText, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, UserPlus, Users, Workflow, X, House, PhoneForwarded, HeartHandshake, Activity, ScanEye, Siren, type LucideIcon,
@@ -52,7 +53,7 @@ export function LogoMark({ size = 34, live = true }: { size?: number; live?: boo
       <svg viewBox="0 0 32 32" style={{ width: size * 0.68, height: size * 0.68 }} aria-hidden>
         <path d="M16 5.5c6.4 0 11 4.1 11 9.4s-4.6 9.4-11 9.4c-1.3 0-2.6-.2-3.8-.5L7 26.3l1.4-4.6C6.3 20 5 17.6 5 14.9 5 9.6 9.6 5.5 16 5.5Z" fill="#fff" />
         {[11, 14.5, 18, 21.5].map((x, i) => (
-          <rect key={x} x={x - 0.9} y={[12.6, 10.4, 11.6, 13.2][i]} width="1.8" height={[4.6, 9, 6.6, 3.4][i]} rx="0.9" fill="#1f0d02"
+          <rect key={x} x={x - 0.9} y={[12.6, 10.4, 11.6, 13.2][i]} width="1.8" height={[4.6, 9, 6.6, 3.4][i]} rx="0.9" fill="var(--k-brand)"
             className={live ? "wave-bar" : undefined} style={live ? { animationDelay: `${i * 0.14}s`, animationDuration: "1.5s" } : undefined} />
         ))}
       </svg>
@@ -369,7 +370,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((p) => !p); } };
     const onMove = (e: PointerEvent) => {
-      const el = (e.target as HTMLElement | null)?.closest?.(".k-spot") as HTMLElement | null;
+      const el = (e.target as HTMLElement | null)?.closest?.(".k-spot, .k-banner") as HTMLElement | null;
       if (!el) return;
       const r = el.getBoundingClientRect();
       el.style.setProperty("--mx", `${e.clientX - r.left}px`);
@@ -389,6 +390,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className={cx("k-app relative min-h-screen text-ink transition-[grid-template-columns] duration-300 ease-out lg:grid", mini ? "lg:grid-cols-[88px_1fr]" : "lg:grid-cols-[284px_1fr]")}>
       <div className="k-app-bg" aria-hidden />
+      <ThemeFx />
       <aside className="sticky top-0 hidden h-screen flex-col p-3 pr-0 lg:flex">
         <div className={cx("flex h-14 shrink-0 items-center", mini ? "justify-center" : "px-3")}>
           {mini ? (

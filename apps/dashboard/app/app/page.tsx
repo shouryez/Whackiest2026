@@ -265,10 +265,10 @@ export default function OverviewPage() {
         <h2 className="mb-3 text-[1.25rem] font-medium tracking-[-0.03em]">More about {n}</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {[
-            { href: "/app/wellbeing#insights", icon: Lightbulb, tone: "bg-[#d6ebf6] text-[#1f5f80]", t: "What to know & what to do", d: insightLine },
+            { href: "/app/wellbeing#insights", icon: Lightbulb, tone: "bg-[#dcebf6] text-[#1f6698]", t: "What to know & what to do", d: insightLine },
             { href: "/app/family", icon: ShoppingBasket, tone: "bg-saffron-soft text-saffron", t: "Household list", d: needsLine },
-            { href: "/app/stories", icon: BookOpen, tone: "bg-[#fbefd6] text-[#8a5d0c]", t: "Story book", d: book ? `${book.stories.length} chapter${book.stories.length === 1 ? "" : "s"} in her words` : "Her life, in her words" },
-            { href: "/app/people", icon: HeartHandshake, tone: "bg-[#ffe7d1] text-[#8a3b0c]", t: `${p.Her} people`, d: `Who ${p.she} talk${p.s} about, and how often` },
+            { href: "/app/stories", icon: BookOpen, tone: "bg-[#eef3b0] text-[#4c5410]", t: "Story book", d: book ? `${book.stories.length} chapter${book.stories.length === 1 ? "" : "s"} in her words` : "Her life, in her words" },
+            { href: "/app/people", icon: HeartHandshake, tone: "bg-[#d8eee6] text-[#2e6e5c]", t: `${p.Her} people`, d: `Who ${p.she} talk${p.s} about, and how often` },
             { href: "/app/automations", icon: Workflow, tone: "bg-good-soft text-good", t: "Automations", d: "Things that happen on their own" },
           ].map((x) => (
             <Link key={x.href} href={x.href} className="k-hcard group flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
